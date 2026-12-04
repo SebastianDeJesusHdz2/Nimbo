@@ -19,12 +19,12 @@
   \addcontentsline{toc}{section}{#2}%
   \par\vspace{2pt}{\noindent\color{accent}\rule{\linewidth}{1pt}}\par\medskip}
 \newcommand{\campoficha}[2]{%
-  \par\addvspace{6pt}%
+  \par\addvspace{4pt}%
   {\small\sffamily\bfseries\color{accent}#1\par}\vspace{1pt}%
-  {\noindent\color{accent!28}\rule{\linewidth}{0.4pt}\par}\vspace{2pt}\nopagebreak[4]%
+  {\color{accent!28}\hrule height .4pt}\nobreak\vspace{2pt}%
   {\raggedright #2\par}}
 \newcommand{\datoficha}[2]{%
-  \par\addvspace{3pt}%
+  \par\addvspace{2pt}%
   {\raggedright\textcolor{accent}{\rule[.18ex]{.75ex}{.75ex}}\enspace{\small\sffamily\bfseries\color{accent}#1:}\enspace #2\par}}
 \newcommand{\retratoficha}[1]{%
   \par\smallskip{\centering\setlength{\fboxsep}{2.5pt}\fcolorbox{accent!35}{white}{\includegraphics[width=.82\linewidth,height=.29\textheight,keepaspectratio]{#1}}\par}\medskip}

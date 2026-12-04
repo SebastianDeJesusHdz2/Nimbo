@@ -971,7 +971,7 @@ public static class Publisher
                 BuildPresentationTex(tex, work, accent, CopyImage);
             }
             else{
-            tex.AppendLine(novel ? @"\documentclass[11pt,a5paper,openany]{book}" : glossary ? @"\documentclass[11pt,twoside]{article}" : @"\documentclass[11pt]{article}");
+            tex.AppendLine(novel ? @"\documentclass[11pt,a5paper,openany]{book}" : glossary ? (work.GlossaryPaper=="Bolsillo" ? @"\documentclass[10pt,twoside]{article}" : @"\documentclass[11pt,twoside]{article}") : @"\documentclass[11pt]{article}");
             tex.AppendLine(@"\usepackage{fontspec,graphicx,xcolor,colortbl,tabularx,array,tikz}");
             tex.AppendLine(@"\newcolumntype{Y}{>{\raggedright\arraybackslash}X}");
             var (leafWidth,leafHeight)=Dossiers.Size(work.GlossaryPaper);
