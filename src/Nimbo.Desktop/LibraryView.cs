@@ -49,7 +49,7 @@ public sealed partial class Studio
                 templates.SelectedIndex=0;
             }else{
                 templateLabel.Text="Formato y plantilla";
-                templates.ItemsSource=EditorialTemplate.For(selectedFormat);
+                templates.ItemsSource=EditorialTemplate.For(selectedFormat).Cast<object>().Append("Manuscrito en blanco").ToArray();
                 templates.SelectedIndex=0;
             }
         }
@@ -62,7 +62,8 @@ public sealed partial class Studio
                 work=EditorialTemplate.For(selectedFormat)[0].Create(selectedFormat,title.Text);
                 if(templates.SelectedItem is string coverStyle)work.CoverStyle=coverStyle;
             }else{
-                work=((EditorialTemplate)templates.SelectedItem!).Create(selectedFormat,title.Text);
+                if(templates.SelectedItem is EditorialTemplate preset)work=preset.Create(selectedFormat,title.Text);
+                else{work=selectedFormat.Create(title.Text);work.Chapters=[new Chapter{Title=selectedFormat.Section+" 1"}];}
             }
             if(File.Exists(Config("autor")))work.Author=File.ReadAllText(Config("autor"));
             Open(work,shelf.Save(work,0));
@@ -73,7 +74,7 @@ public sealed partial class Studio
         create.Children.Add(createFields);create.Children.Add(templateLabel);create.Children.Add(templates);
         if(entries.Count==0){
             var gallery=new WrapPanel();
-            foreach(var (kind,color) in new[]{("Novela","#435D61"),("Apuntes","#686342"),("CV","#664D61"),("Presentación","#435877")}){
+            foreach(var (kind,color) in new[]{("Novela","#435D61"),("Apuntes","#686342"),("CV","#664D61"),("Revista","#934D41"),("Presentación","#435877")}){
                 var tile=new StackPanel{Spacing=8};var miniature=new Canvas{Width=102,Height=64};
                 void Shape(double x,double y,double w,double h,string ink){
                     var block=new Border{Width=w,Height=h,Background=Brush.Parse(ink),CornerRadius=new CornerRadius(1)};
@@ -81,6 +82,7 @@ public sealed partial class Studio
                 }
                 Shape(0,0,102,64,color);
                 if(kind=="Novela"){Shape(29,7,44,51,"#EFE6D5");Shape(32,7,2,51,"#C1A97E");Shape(40,26,24,2,color);Shape(44,31,16,1,color);}
+                else if(kind=="Revista"){Shape(29,5,44,54,"#F6E9D6");Shape(32,8,38,8,color);Shape(32,19,38,23,"#B5A492");Shape(32,46,26,2,color);Shape(32,51,33,1,color);}
                 else if(kind=="Apuntes"){Shape(20,7,62,51,"#EEE8CE");Shape(35,12,1,38,color);for(int y=19;y<48;y+=7)Shape(25,y,50,1,"#AEA887");}
                 else if(kind=="CV"){Shape(27,5,48,54,"#F0E6E8");Shape(27,5,14,54,"#BFAAB7");for(int y=16;y<49;y+=8)Shape(46,y,22,2,color);}
                 else{Shape(9,11,84,42,"#E7EBF3");Shape(15,17,34,3,color);Shape(15,27,30,2,"#A9B7BF");Shape(53,19,32,25,"#92A8A3");}

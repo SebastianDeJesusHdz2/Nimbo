@@ -182,6 +182,7 @@ public sealed partial class Studio
             (double w, double h, double d, double topY, string paperHex, string rimHex) = entry.Type switch
             {
                 "Presentación" => (138d, 94d, 8d, 103d, "#152535", "#435C70"),
+                "Revista" => (125d,168d,4d,29d,"#FAF7EE","#D9C4AB"),
                 "Carta" => (124d, 148d, 6.5d, 49d, "#FBF1E1", "#D8C6AA"),
                 "Apuntes" => (118d, 166d, 8.5d, 31d, "#FDF7DE", "#D5CBA8"),
                 "Informe" => (118d, 168d, 8d, 29d, "#F2F6F9", "#C5D2DC"),
@@ -287,6 +288,17 @@ public sealed partial class Studio
 
                     switch (entry.Type)
                     {
+                        case "Revista":
+                        {
+                            dc.DrawRectangle(deepAccent,null,box);
+                            if(art!=null)DrawCoverSlice(dc,art,box,0);
+                            dc.DrawRectangle(accent,null,new Rect(0,0,w,42));
+                            DrawTextVector(dc,entry.Title,new Rect(6,6,w-12,32),17,Brushes.White,FontWeight.Bold,maxLines:2);
+                            dc.DrawRectangle(deepAccent,null,new Rect(0,h-46,w,46));
+                            DrawTextVector(dc,string.Join("   /   ",secs),new Rect(7,h-39,w-14,24),8,Brushes.Ivory,FontWeight.SemiBold,maxLines:2);
+                            dc.DrawLine(new Pen(foilBrush,1),new Point(7,h-13),new Point(w-7,h-13));
+                            break;
+                        }
                         case "CV":
                         {
                             double sideW = 36;

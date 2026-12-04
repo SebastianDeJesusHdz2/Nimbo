@@ -28,6 +28,7 @@ public class Work : Extensible
     public string CoverLettering { get; set; } = "Automática";
     public string BackImage { get; set; } = "";
     public string CoverStyle { get; set; } = "Por formato";
+    public string DocumentStyle { get; set; } = "";
     public string FrameStyle { get; set; } = "Sin marco";
     public bool ShowCoverSubtitle { get; set; } = true;
     public bool UseTexSource { get; set; }
@@ -64,6 +65,9 @@ public class Chapter : Extensible
     public string RevisionState { get; set; } = "Borrador"; public string AuthorMemo { get; set; } = ""; public int SectionGoal { get; set; }
     public string Detail { get; set; } = ""; public string Layout { get; set; } = "Texto"; public List<string> Images { get; set; } = []; public Dictionary<int,string> ImageLayouts { get; set; } = []; public string BodyStyle { get; set; } = "Normal";
     public List<ResumeEntry> Entries {get;set;}=[];
+    public int TextColumns { get; set; } = 1;
+    public bool DisplayHeadline { get; set; }
+    public bool StartOnNewPage { get; set; }
     public int CaretOffset { get; set; }
     public Dictionary<int,string> ImageCaptions { get; set; } = [];
 }

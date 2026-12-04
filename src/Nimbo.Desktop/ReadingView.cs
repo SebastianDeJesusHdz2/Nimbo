@@ -1481,7 +1481,7 @@ public sealed partial class Studio
     static string ResolveTemplateStyle(Work work)
     {
         var format = Format.All.FirstOrDefault(f => f.Name == work.Type);
-        return EditorialTemplate.Resolve(format, work.Template).Style;
+        return EditorialTemplate.Current(format,work).Style;
     }
 
     static string ResolveFormatAccentHex(Work work)
@@ -1521,7 +1521,7 @@ public sealed partial class Studio
 
     internal Border BuildNovelCoverCanvas(Work work, bool backCover = false, int decodeWidth = 760)
     {
-        const double W = 520, H = 735;
+        double W = work.IsNovel ? 520 : 680, H = work.IsNovel ? 735 : 880;
         var clothHex = Color.TryParse(work.CoverColor, out _) ? work.CoverColor : "#284B52";
         var coverCanvas = new Canvas { Width = W, Height = H, ClipToBounds = true, Background = Brush.Parse(clothHex) };
         var imageKey = backCover ? (work.BackImage != "" ? work.BackImage : work.CoverImage) : work.CoverImage;
@@ -1595,7 +1595,7 @@ public sealed partial class Studio
             : (work.ShowCoverSubtitle && work.Subtitle != "" ? 220 : 184);
         double plateX = fullBand ? 0 : (W - plateW) / 2;
         double plateY = backCover
-            ? H - plateH - 62
+            ? 52
             : coverMode switch
             {
                 "Centrada" => (H - plateH) / 2,
@@ -1665,7 +1665,7 @@ public sealed partial class Studio
         {
             textStack.Children.Add(new TextBlock
             {
-                Text = "NOVELA",
+                Text = work.Type.ToUpperInvariant(),
                 FontFamily = new FontFamily("Georgia, Liberation Serif, serif"),
                 FontSize = 11,
                 FontWeight = FontWeight.Bold,
@@ -1756,7 +1756,7 @@ public sealed partial class Studio
 
     internal Border BuildDocumentCoverCanvas(Work work, int decodeWidth = 720, Action<Chapter>? onSelectChapter = null)
     {
-        if (work.IsNovel) return BuildNovelCoverCanvas(work, false, decodeWidth);
+        if (work.IsNovel || work.Type=="Revista") return BuildNovelCoverCanvas(work, false, decodeWidth);
         var pages = BuildDocumentPages(work, decodeWidth, onSelectChapter);
         return pages.Count > 0 ? pages[0].BuildSheet() : new Border();
     }
@@ -1826,13 +1826,16 @@ public sealed partial class Studio
         Control content = pageDock;
         if (hasFrame)
         {
-            content = new Border
-            {
-                Margin = new Thickness(10),
-                BorderBrush = accentBrush,
-                BorderThickness = new Thickness(work.FrameStyle == "Doble filete" ? 2 : 1),
-                Child = pageDock
-            };
+            var frame=new Grid{Margin=new Thickness(10)};
+            frame.Children.Add(pageDock);
+            if(work.FrameStyle=="Esquinas"){
+                frame.Children.Add(new Border{Width=42,Height=42,HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Top,BorderBrush=accentBrush,BorderThickness=new Thickness(1,1,0,0)});
+                frame.Children.Add(new Border{Width=42,Height=42,HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Bottom,BorderBrush=accentBrush,BorderThickness=new Thickness(0,0,1,1)});
+            }else{
+                frame.Children.Add(new Border{BorderBrush=accentBrush,BorderThickness=new Thickness(1)});
+                if(work.FrameStyle=="Doble filete")frame.Children.Add(new Border{Margin=new Thickness(3),BorderBrush=accentBrush,BorderThickness=new Thickness(1)});
+            }
+            content=frame;
         }
         return new Border
         {
@@ -2474,7 +2477,9 @@ public sealed partial class Studio
             }
         }
 
-        bool needsInlineMastheadOnFirstSection = !isNovel && !isLibreta && !isReporte;
+        bool needsInlineMastheadOnFirstSection = work.Type!="Revista" && !isNovel && !isLibreta && !isReporte;
+        if(work.Type=="Revista")
+            pages.Insert(0,new DocumentPageItem(1,"Portada",null,()=>BuildNovelCoverCanvas(work,false,decodeWidth)));
         int arcOrdinal = 0, novelChapOrdinal = 0, reporteNumOrdinal = 0;
 
         for (int sIdx = 0; sIdx < sections.Count; sIdx++)
@@ -2592,12 +2597,16 @@ public sealed partial class Studio
                             {
                                 Text = section.Title,
                                 FontFamily = new FontFamily("Georgia, Liberation Serif, serif"),
-                                FontSize = 26,
+                                FontSize = section.DisplayHeadline ? 34 : 26,
                                 FontWeight = FontWeight.Bold,
                                 Foreground = ink,
                                 TextWrapping = TextWrapping.Wrap
                             });
                             paper.Children.Add(chapHeader);
+                        }
+                        else if(section.DisplayHeadline){
+                            paper.Children.Add(new TextBlock{Text=section.Title,FontSize=34,FontWeight=FontWeight.Bold,Foreground=accentBrush,TextWrapping=TextWrapping.Wrap});
+                            paper.Children.Add(new Border{Height=3,Background=accentBrush});
                         }
                         else if (work.Type == "Apuntes")
                         {
@@ -2640,8 +2649,21 @@ public sealed partial class Studio
                         });
                     }
 
-                    foreach (var buildCtrl in chunkFactories)
-                        paper.Children.Add(buildCtrl());
+                    if(section.TextColumns==2){
+                        var columns=new Grid{ColumnDefinitions=new ColumnDefinitions("*,*"),ColumnSpacing=18};
+                        var left=Column(8);var right=Column(8);
+                        columns.Children.Add(left);Grid.SetColumn(right,1);columns.Children.Add(right);
+                        var blocks=chunkFactories.Select(build=>build()).ToList();
+                        double measure=(isNovel?520:680)/2.0-58;
+                        foreach(var block in blocks)block.Measure(new Size(measure,double.PositiveInfinity));
+                        double target=blocks.Sum(b=>b.DesiredSize.Height+8)/2, height=0;
+                        for(int i=0;i<blocks.Count;i++){
+                            double item=blocks[i].DesiredSize.Height+8;
+                            if(i==0 || height+item/2<=target){left.Children.Add(blocks[i]);height+=item;}
+                            else{right.Children.Add(blocks[i]);height=double.PositiveInfinity;}
+                        }
+                        paper.Children.Add(columns);
+                    }else foreach(var buildCtrl in chunkFactories)paper.Children.Add(buildCtrl());
 
                     return WrapPaperSheet(paper, work, isNovel, pageNum, true);
                 }));

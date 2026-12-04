@@ -12,6 +12,7 @@ public sealed record Format(string Name, string Section, string[] Initial, strin
         new("Carta", "Párrafo", ["Saludo", "Mensaje", "Despedida"], "A4"),
         new("Propuesta", "Bloque", ["Objetivo", "Alcance", "Calendario", "Recursos"], "A4"),
         new("Acta", "Punto", ["Asistentes", "Orden del día", "Acuerdos", "Seguimiento"], "A4"),
+        new("Revista", "Sección", ["Editorial"], "A4"),
         new("Presentación", "Diapositiva", ["Portada", "Idea principal", "Conclusiones"], "16:9")
     ];
     public override string ToString() => Name;

@@ -105,6 +105,18 @@ public sealed partial class Studio
             docWork.Description="Síntesis editorial del documento con los puntos principales, acuerdos y notas de referencia para la colección.";
             shelf.Save(docWork,0);
         }
+        var magazineFormat=Format.All.Single(f=>f.Name=="Revista");
+        var magazine=EditorialTemplate.For(magazineFormat)[0].Create(magazineFormat,"La orilla");
+        magazine.CoverImage=illustrated.Images[0];
+        Open(magazine,shelf.Save(magazine,0));Layout();
+        if(!Visible("Fotoensayo") || !Visible("Noticias breves"))return Fail();
+        var issuePages=BuildDocumentPages(magazine,680);
+        if(issuePages[0].Label!="Portada" || issuePages.Count!=magazine.Chapters.Count+1)return Fail();
+        foreach(var item in issuePages){
+            var sheet=item.BuildSheet();
+            if(sheet.Width!=680 || sheet.Height!=880)return Fail();
+        }
+        Capture("Revista-editor");
         var libretaWork=EditorialTemplate.For(Format.All.Single(f=>f.Name=="Apuntes"))[1].Create(Format.All.Single(f=>f.Name=="Apuntes"),"Libreta de prueba UASLP");
         libretaWork.DocumentFacts["Universidad"]="Universidad Autónoma de San Luis Potosí";
         libretaWork.DocumentFacts["Asignatura"]="Interacción de Redes";
@@ -212,7 +224,7 @@ public sealed partial class Studio
         if (format != null && !work.IsNovel)
         {
             var options = EditorialTemplate.For(format);
-            Choice(panel, "Estilo de la plantilla", options.Select(t => t.Name).ToArray(), work.Template, v => { work.Template = v; Changed(); });
+            Choice(panel, "Estilo de la plantilla", options.Select(t => t.Name).ToArray(), work.Template, v => { work.Template = v; work.DocumentStyle=""; Changed(); });
         }
         if (work.Type != "Presentación") Choice(panel, "Tamaño de página", work.IsNovel?["A4","Carta","A5","Bolsillo"]:["A4","Carta","A5"], work.Publication.Paper, v => { work.Publication.Paper = v; Changed(); });
         Choice(panel, "Tinta de títulos", Inks, work.PrintAccent == "" ? Inks[0] : work.PrintAccent, v => { work.PrintAccent = v; Changed(); });

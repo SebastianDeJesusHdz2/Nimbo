@@ -20,7 +20,7 @@ public sealed partial class Studio
         if(!work.IsNovel){
             margin.Children.Add(Rule(Edge));
             var fmt=Format.All.FirstOrDefault(f=>f.Name==work.Type);
-            var activeTpl=EditorialTemplate.Resolve(fmt,work.Template);
+            var activeTpl=EditorialTemplate.Current(fmt,work);
             margin.Children.Add(Display("Plantilla · "+activeTpl.Name,18));
             margin.Children.Add(Label(EditorialTemplate.FormatGuidance(work.Type,activeTpl.Name),12.5));
             if(activeTpl.Sections.Length>0){

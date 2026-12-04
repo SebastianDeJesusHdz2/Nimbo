@@ -111,7 +111,7 @@ public sealed partial class Studio
         }
         else if(!work.IsNovel){
             var fmt=Format.All.FirstOrDefault(f=>f.Name==work.Type);
-            var activeTpl=fmt!=null?EditorialTemplate.Resolve(fmt,work.Template):null;
+            var activeTpl=fmt!=null?EditorialTemplate.Current(fmt,work):null;
             if(activeTpl!=null){
                 foreach(var secName in activeTpl.Sections){
                     var targetTitle=secName;
@@ -296,9 +296,9 @@ public sealed partial class Studio
             else
             {
                 var format = Format.All.FirstOrDefault(f => f.Name == work.Type);
-                var activeTpl = EditorialTemplate.Resolve(format, work.Template);
-                bool hasDedicatedCover = activeTpl.Style is "Libreta" or "Reporte";
-                bool hasDedicatedToc = hasDedicatedCover && work.Publication.Contents;
+                var activeTpl = EditorialTemplate.Current(format,work);
+                bool hasDedicatedCover = work.Type=="Revista" || activeTpl.Style is "Libreta" or "Reporte";
+                bool hasDedicatedToc = work.Type!="Revista" && hasDedicatedCover && work.Publication.Contents;
                 int docPreviewMode = 0; // 0 = Hoja de la sección, 1 = Portada / Encabezado, 2 = Índice / Contenido
 
                 var btnSecView = QuietAction("Hoja de la sección", () => { docPreviewMode = 0; renderPreviewNow?.Invoke(); });
@@ -393,21 +393,21 @@ public sealed partial class Studio
                         if (tplCombo.SelectedItem is string chosen && chosen != work.Template)
                         {
                             work.Template = chosen;
+                            work.DocumentStyle="";
                             if (format != null)
                             {
                                 var tplObj = EditorialTemplate.Resolve(format, chosen);
                                 bool allBlank = work.Chapters.All(ch => string.IsNullOrWhiteSpace(ch.PlainText) && ch.Entries.Count == 0 && ch.Images.Count == 0 && string.IsNullOrWhiteSpace(ch.Detail) && string.IsNullOrWhiteSpace(ch.Summary));
                                 if (allBlank)
                                 {
-                                    work.Chapters = tplObj.Sections.Select((s, idx) => new Chapter { Title = s, Order = idx }).ToList();
+                                    work.Chapters = tplObj.Create(format, work.Title).Chapters;
                                     chapter = work.Chapters.FirstOrDefault();
                                 }
                                 else
                                 {
-                                    foreach (var secName in tplObj.Sections)
+                                    foreach (var suggested in tplObj.Create(format,work.Title).Chapters)
                                     {
-                                        if (!work.Chapters.Any(ch => ch.Title.Equals(secName, StringComparison.OrdinalIgnoreCase)))
-                                            work.Chapters.Add(new Chapter { Title = secName, Order = work.Chapters.Count });
+                                        if (!work.Chapters.Any(ch => ch.Title.Equals(suggested.Title, StringComparison.OrdinalIgnoreCase))){suggested.Order=work.Chapters.Count; work.Chapters.Add(suggested);}
                                     }
                                 }
                             }
@@ -420,6 +420,26 @@ public sealed partial class Studio
                     docCard.Children.Add(fmtRow);
                 }
 
+                if(work.Type=="Revista"){
+                    var gallery=new WrapPanel();
+                    foreach(var (name,cols,large) in new[]{("Editorial",1,false),("Reportaje",2,true),("Fotoensayo",1,true),("Noticias breves",2,false)}){
+                        var sample=new StackPanel{Spacing=3,Width=44,Margin=new Thickness(6)};
+                        sample.Children.Add(new Border{Height=large?7:3,Background=Accent});
+                        var stripes=new Grid{ColumnDefinitions=new ColumnDefinitions(cols==2?"*,*":"*"),ColumnSpacing=3};
+                        for(int col=0;col<cols;col++){
+                            var lines=new StackPanel{Spacing=2};
+                            for(int line=0;line<4;line++)lines.Children.Add(new Border{Height=1,Background=Quiet});
+                            Grid.SetColumn(lines,col);stripes.Children.Add(lines);
+                        }
+                        sample.Children.Add(stripes);
+                        var tile=Column(2);tile.Children.Add(sample);tile.Children.Add(Label(name,11));
+                        var button=new Button{Content=tile,Margin=new Thickness(0,0,5,0)};
+                        ToolTip.SetTip(button,"Aplicar a esta sección conservando el contenido");
+                        button.Click+=(_,_)=>{c.DisplayHeadline=large;c.TextColumns=cols;c.StartOnNewPage=true;Changed();renderPreviewNow?.Invoke();};
+                        gallery.Children.Add(button);
+                    }
+                    docCard.Children.Add(Kicker("Diseño de esta sección"));docCard.Children.Add(gallery);
+                }
                 docCard.Children.Add(docPreviewHost);
 
                 if (activeTpl.Style == "Reporte")
@@ -536,6 +556,36 @@ public sealed partial class Studio
             var bold=QuietAction("B",()=>Wrap("**"));bold.FontWeight=FontWeight.Bold;ToolTip.SetTip(bold,"Negrita · Ctrl+B");
             var italic=QuietAction("I",()=>Wrap("*"));italic.FontStyle=FontStyle.Italic;ToolTip.SetTip(italic,"Cursiva · Ctrl+I");
             bar.Children.Add(bold);bar.Children.Add(italic);
+            if(work.Type!="Presentación"){
+                var pageMenu=new MenuFlyout();
+                var frames=new MenuItem{Header="Marco de todo el documento"};
+                foreach(var frame in new[]{"Sin marco","Filete","Doble filete","Esquinas"})
+                    frames.Items.Add(MenuAction(frame,()=>{work.FrameStyle=frame;Changed();renderPreviewNow?.Invoke();}));
+                pageMenu.Items.Add(frames);
+                var pageFormat=Format.All.FirstOrDefault(f=>f.Name==work.Type);
+                if(pageFormat!=null){
+                    var styles=EditorialTemplate.For(pageFormat).Select(t=>t.Style).Distinct().ToArray();
+                    if(styles.Length>1){
+                        var styleMenu=new MenuItem{Header="Estilo del documento"};
+                        foreach(var style in styles)
+                            styleMenu.Items.Add(MenuAction(style,()=>{work.DocumentStyle=style;Changed();Editor();}));
+                        pageMenu.Items.Add(styleMenu);
+                    }
+                }
+                if(work.Type!="CV"){
+                    void SetPage(int columns,bool headline,bool newPage){
+                        c.TextColumns=columns;c.DisplayHeadline=headline;c.StartOnNewPage=newPage;
+                        Changed();renderPreviewNow?.Invoke();
+                    }
+                    pageMenu.Items.Add(MenuAction("Una columna",()=>SetPage(1,c.DisplayHeadline,c.StartOnNewPage)));
+                    pageMenu.Items.Add(MenuAction("Dos columnas",()=>SetPage(2,c.DisplayHeadline,c.StartOnNewPage)));
+                    pageMenu.Items.Add(MenuAction("Titular grande",()=>SetPage(c.TextColumns,true,c.StartOnNewPage)));
+                    pageMenu.Items.Add(MenuAction("Título normal",()=>SetPage(c.TextColumns,false,c.StartOnNewPage)));
+                    pageMenu.Items.Add(MenuAction("Iniciar sección en página nueva",()=>SetPage(c.TextColumns,c.DisplayHeadline,true)));
+                    pageMenu.Items.Add(MenuAction("Continuar en la página actual",()=>SetPage(c.TextColumns,c.DisplayHeadline,false)));
+                }
+                bar.Children.Add(new Button{Content="Hoja  ▾",Flyout=pageMenu,Background=Brushes.Transparent,BorderThickness=new Thickness(0)});
+            }
             void Insert(string text)
             {
                 var input=draft.Active;int start = Math.Min(input.SelectionStart, input.SelectionEnd), end = Math.Max(input.SelectionStart, input.SelectionEnd);

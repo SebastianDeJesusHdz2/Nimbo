@@ -15,7 +15,7 @@ public sealed record EditorialTemplate(string Name, string Style, string[] Secti
     ];
 
     public static bool HasDedicatedCover(string type) =>
-        type is "Novela" or "Apuntes" or "Informe";
+        type is "Revista" or "Novela" or "Apuntes" or "Informe";
 
     public static EditorialTemplate[] For(Format f)
     {
@@ -23,6 +23,11 @@ public sealed record EditorialTemplate(string Name, string Style, string[] Secti
         return f.Name switch
         {
             "Novela" => [standard],
+            "Revista" => [
+                new("Número cultural", "Revista", ["Editorial", "Reportaje", "Entrevista", "Agenda"]),
+                new("Edición fotográfica", "Revista", ["Apertura", "Fotoensayo", "Notas de campo", "Créditos"]),
+                new("Actualidad", "Revista", ["En portada", "Noticias", "Reportaje", "Opinión"])
+            ],
             "CV" =>
             [
                 new("Trayectoria profesional", "Cronológica", ["Perfil", "Experiencia laboral", "Formación", "Competencias", "Idiomas", "Certificaciones"]),
@@ -202,6 +207,14 @@ public sealed record EditorialTemplate(string Name, string Style, string[] Secti
                 work.Chapters[0].Layout = "Portada";
             }
         }
+        if(format.Name=="Revista"){
+            work.CoverStyle="Cabecera";
+            foreach(var section in work.Chapters){
+                section.StartOnNewPage=true;
+                section.DisplayHeadline=section.Title is "Apertura" or "En portada" or "Fotoensayo" or "Reportaje";
+                section.TextColumns=section.Title is "Reportaje" or "Noticias" or "Agenda" or "Notas de campo" ? 2 : 1;
+            }
+        }
         return work;
     }
 
@@ -220,9 +233,15 @@ public sealed record EditorialTemplate(string Name, string Style, string[] Secti
 
     public static string[] CoverLayoutsFor(string type) => type switch
     {
-        "Novela" => NovelCoverStyles,
+        "Revista" or "Novela" => NovelCoverStyles,
         _ => []
     };
+
+    public static EditorialTemplate Current(Format? format, Work work)
+    {
+        var template=Resolve(format,work.Template);
+        return work.DocumentStyle.Length==0 ? template : template with { Style=work.DocumentStyle };
+    }
 
     public static EditorialTemplate Resolve(Format? format, string? templateName)
     {
@@ -331,6 +350,7 @@ public sealed record EditorialTemplate(string Name, string Style, string[] Secti
 
     public static string DetailLabel(string type) => type switch
     {
+        "Revista" => "Entradilla o firma",
         "Acta" => "Responsable y fecha límite",
         "CV" => "Periodo y ubicación",
         "Apuntes" => "Preguntas o conceptos clave",

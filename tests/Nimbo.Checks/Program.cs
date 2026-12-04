@@ -42,6 +42,28 @@ try
         var output = Path.Combine(root, "source.zip"); await Publisher.Export(work, shelf.Media, output, false);
         using (var zip = ZipFile.OpenRead(output)) { using var reader = new StreamReader(zip.GetEntry("obra.tex")!.Open()); Check(reader.ReadToEnd().Contains(@"50\%"), "escape"); }
     }
+    var magazine=Format.All.Single(f=>f.Name=="Revista");
+    var issue=EditorialTemplate.For(magazine)[0].Create(magazine,"La orilla");
+    var feature=issue.Chapters.Single(s=>s.Title=="Reportaje");
+    Check(feature.TextColumns==2 && feature.DisplayHeadline && feature.StartOnNewPage,"diseño del reportaje");
+    feature.PlainText="Al amanecer abren el puerto.\n\nDesde el faro se ve la plaza.";
+    var issueZip=Path.Combine(root,"revista.zip");
+    await Publisher.Export(issue,shelf.Media,issueZip,false);
+    using(var zip=ZipFile.OpenRead(issueZip)){using var magazineSource=new StreamReader(zip.GetEntry("obra.tex")!.Open());var text=magazineSource.ReadToEnd();
+        Check(text.Contains(@"\begin{multicols}{2}") && text.Contains("REVISTA") && text.Contains("Al amanecer"),"revista maquetada");}
+    if(args.Contains("--pdf")){
+        var sampleDir=Environment.GetEnvironmentVariable("NIMBO_SAMPLE_DIR")??root;
+        Directory.CreateDirectory(sampleDir);
+        if(Environment.GetEnvironmentVariable("NIMBO_SAMPLE_ART") is string artDir){
+            issue.CoverImage=shelf.AddImage(Path.Combine(artDir,"observatorio.jpg"));
+            feature.Images.Add(shelf.AddImage(Path.Combine(artDir,"coleccion.jpg")));
+            feature.ImageCaptions[0]="Cuaderno de campo";
+        }
+        issue.Chapters[0].PlainText="Este número sigue las huellas del puerto antiguo.";
+        issue.Chapters[2].PlainText="¿Qué guarda la memoria del agua? Los nombres que cada barrio da a su orilla.";
+        issue.Chapters[3].PlainText="El sábado abre la exposición en el muelle.";
+        await Publisher.Export(issue,shelf.Media,Path.Combine(sampleDir,"La orilla.pdf"),true,false,Environment.GetEnvironmentVariable("NIMBO_XELATEX"));
+    }
     foreach(var format in Format.All){
         foreach(var template in EditorialTemplate.For(format)){
             var doc=template.Create(format,"Ejemplo "+format.Name);
@@ -202,7 +224,7 @@ try
         int count = Legacy.Import(shelf, source); Check(Legacy.Import(shelf, source) == 0, "biblioteca duplicada");
         Console.WriteLine($"Biblioteca local comprobada: {count} obras.");
     }
-    Console.WriteLine("OK: 10 formatos, guardado, conflictos, migración, herencia y exportación.");
+    Console.WriteLine("OK: 11 formatos, guardado, conflictos, migración, herencia y exportación.");
 }
 finally { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); Directory.Delete(root, true); }
 static void Check(bool result, string check) { if (!result) throw new Exception(check); }

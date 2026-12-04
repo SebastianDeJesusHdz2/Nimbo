@@ -938,7 +938,7 @@ public static class Publisher
             if(selection!=null && (!glossary || nodeId!=null || selection.Count==0 || !selection.IsSubsetOf(work.Glossary.Select(n=>n.Id))))throw new ArgumentException("Selecciona fichas existentes de esta obra.");
             var tex = new StringBuilder();
             var format=Format.All.FirstOrDefault(f=>f.Name==work.Type);
-            var style=EditorialTemplate.Resolve(format,work.Template).Style;
+            var style=EditorialTemplate.Current(format,work).Style;
             var paper=work.Publication.Paper switch {"Bolsillo" when novel=>"paperwidth=110mm,paperheight=175mm","A5"=>"a5paper","Carta"=>"letterpaper","A4"=>"a4paper",_=>novel?"a5paper":"a4paper"};
             var accent = work.Type switch { "CV" => "65455B", "Informe" => "315671", "Artículo" => "4E476E", "Carta" => "784F3E", "Acta" => "5C634F", "Apuntes" => "506C46", "Propuesta" => "474F76", _ => "365E64" };
             accent=work.PrintAccent switch {
@@ -985,6 +985,7 @@ public static class Publisher
             tex.AppendLine(@"\definecolor{UASLPblue}{HTML}{004785}");
             tex.AppendLine(@"\definecolor{UASLPgreen}{HTML}{22714B}");
             tex.AppendLine(@"\definecolor{DarkGray}{HTML}{464646}");
+            if(!glossary && work.Chapters.Any(c=>c.TextColumns==2))tex.AppendLine(@"\usepackage{multicol}");
             if(glossary){
                 using var template=typeof(Publisher).Assembly.GetManifestResourceStream("Nimbo.Publishing.fichas.tex")??throw new IOException("Falta la plantilla del cuadernillo.");
                 using var copy=File.Create(Path.Combine(temp,"fichas.tex"));template.CopyTo(copy);
@@ -1047,7 +1048,7 @@ public static class Publisher
                 {
                     tex.AppendLine(@"\AddToHookNext{shipout/foreground}{\color{white!75!yellow}\linethickness{.8pt}\put(7mm,-\dimexpr\paperheight-7mm\relax){\framebox(\dimexpr\paperwidth-14mm\relax,\dimexpr\paperheight-14mm\relax){}}}");
                 }
-                bool topPos = !back && coverMode == "Cabecera";
+                bool topPos = back || coverMode == "Cabecera";
                 bool midPos = !back && coverMode == "Centrada";
                 bool fullBand = !back && coverMode == "Banda completa";
                 if (!topPos) tex.AppendLine(@"\null\vfill");
@@ -1059,7 +1060,7 @@ public static class Publisher
                     tex.AppendLine(Paragraphs(work.Description.Length>900?"":work.Description));
                 }
                 else{
-                    if(novel) tex.AppendLine(@"{\footnotesize\bfseries\color{white!78!yellow}NOVELA\par}\smallskip");
+                    if(novel || work.Type=="Revista") tex.AppendLine(@"{\footnotesize\bfseries\color{white!78!yellow}"+Escape(work.Type.ToUpperInvariant())+@"\par}\smallskip");
                     tex.AppendLine(@"{\Huge\bfseries "+Escape(work.Title)+@"\par}");
                     if(work.ShowCoverSubtitle && work.Subtitle!="")tex.AppendLine(@"\medskip{\large\itshape "+Escape(work.Subtitle)+@"\par}");
                     tex.AppendLine(@"\medskip{\color{white!75!yellow}\rule{38mm}{.7pt}\par}");
@@ -1089,7 +1090,7 @@ public static class Publisher
                 tex.AppendLine(@"\AddToHook{shipout/foreground}{\color{accent}\linethickness{.45pt}"+lines+"}");
             }
             var facts=EditorialTemplate.AllFactKeys(work).Where(k=>!string.IsNullOrWhiteSpace(work.DocumentFacts.GetValueOrDefault(k))).ToArray();
-            bool designedCover=!glossary && novel;
+            bool designedCover=!glossary && (novel || work.Type=="Revista");
             if(designedCover)Cover(work.CoverImage,false);
             if(!glossary && isLibreta){
                 string Fact(string k, string def = "") => work.DocumentFacts.TryGetValue(k, out var val) && !string.IsNullOrWhiteSpace(val) ? val.Trim() : def;
@@ -1264,10 +1265,14 @@ public static class Publisher
                 foreach (var chapter in orderedChapters)
                 {
                     if(omitEmpty && !HasContent(chapter))continue;
+                    if(chapter.StartOnNewPage)tex.AppendLine(@"\clearpage");
                     var heading = Escape(chapter.Title);
                     bool isResumen = isReporte && chapter.Title.Equals("Resumen", StringComparison.OrdinalIgnoreCase);
                     bool isUnnumberedTail = isReporte && (chapter.Title.StartsWith("Conclusi", StringComparison.OrdinalIgnoreCase) || chapter.Title.StartsWith("Bibliograf", StringComparison.OrdinalIgnoreCase) || chapter.Title.StartsWith("Referencia", StringComparison.OrdinalIgnoreCase));
-                    if (isLibreta)
+                    if(chapter.DisplayHeadline && !novel){
+                        tex.AppendLine(@"\section*{\sffamily\Huge\bfseries\color{accent}"+heading+@"}\addcontentsline{toc}{section}{"+heading+@"}\noindent{\color{accent}\rule{\linewidth}{2pt}}\par");
+                    }
+                    else if (isLibreta)
                     {
                         tex.AppendLine(@"\section{\color{UASLPblue}" + heading + @"}\vspace{-0.22cm}\noindent{\color{UASLPgreen}\rule{\linewidth}{1.5pt}}\par\smallskip");
                     }
@@ -1282,9 +1287,10 @@ public static class Publisher
                     else
                     {
                         tex.AppendLine(novel ?
-                            (chapter.Level == "Arc" ? @"\part{" : chapter.Level == "Subchapter" ? @"\section{" : @"\chapter{") + heading + "}" :
+                            (chapter.Level == "Arc" ? @"\part{" : chapter.Level == "Subchapter" ? @"\section{" : @"\chapter{") + (chapter.DisplayHeadline ? @"{\Huge "+heading+"}" : heading) + "}" :
                             work.Type is "Informe" or "Artículo" or "Propuesta" or "Documento" ? @"\section{\color{accent}" + heading + "}" : work.Type == "Carta" ? @"\medskip" : @"\section*{\color{accent}" + heading + @"}\vspace{-0.18cm}\noindent{\color{accent!45}\rule{\linewidth}{0.7pt}}\par\smallskip");
                     }
+                    if(chapter.TextColumns==2)tex.AppendLine(@"\begin{multicols}{2}\raggedcolumns");
                     if (work.Type == "Apuntes" && chapter.Detail != "")
                         tex.AppendLine(@"\par\smallskip\noindent\colorbox{accent!10}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\small{\bfseries\color{accent}Conceptos y preguntas}\par " + Paragraphs(chapter.Detail) + @"}}\par\smallskip");
                     else if (chapter.Detail != "")
@@ -1327,6 +1333,7 @@ public static class Publisher
                         else
                             tex.AppendLine(@"\par\medskip\textit{" + Escape(chapter.Summary) + "}");
                     }
+                    if(chapter.TextColumns==2)tex.AppendLine(@"\end{multicols}");
                     if (isResumen && work.Publication.Contents && !reporteTocPrinted)
                     {
                         tex.AppendLine(@"\par\bigskip\tableofcontents\bigskip");
