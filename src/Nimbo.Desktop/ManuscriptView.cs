@@ -298,7 +298,7 @@ public sealed partial class Studio
                 var format = Format.All.FirstOrDefault(f => f.Name == work.Type);
                 var activeTpl = EditorialTemplate.Current(format,work);
                 bool hasDedicatedCover = work.Type=="Revista" || activeTpl.Style is "Libreta" or "Reporte";
-                bool hasDedicatedToc = work.Type!="Revista" && hasDedicatedCover && work.Publication.Contents;
+                bool hasDedicatedToc = hasDedicatedCover && work.Publication.Contents && (work.Type!="Revista" || work.Chapters.Count>1);
                 int docPreviewMode = 0; // 0 = Hoja de la sección, 1 = Portada / Encabezado, 2 = Índice / Contenido
 
                 var btnSecView = QuietAction("Hoja de la sección", () => { docPreviewMode = 0; renderPreviewNow?.Invoke(); });

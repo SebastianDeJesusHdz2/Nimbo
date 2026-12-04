@@ -1875,10 +1875,10 @@ public sealed partial class Studio
 
         var chapterStartPages = new Dictionary<Chapter, int>();
 
-        if (isNovel)
+        if (isNovel || work.Type=="Revista")
         {
             pages.Add(new DocumentPageItem(1, "Portada", null, () => BuildNovelCoverCanvas(work, false, decodeWidth)));
-            if (work.Publication.Contents && sections.Count > 0)
+            if (work.Publication.Contents && sections.Count > (isNovel?0:1))
             {
                 int tocPageNum = pages.Count + 1;
                 pages.Add(new DocumentPageItem(tocPageNum, "Contenido", null, () =>
@@ -1897,7 +1897,7 @@ public sealed partial class Studio
                     int arcCount = 0, chapCount = 0;
                     foreach (var ch in sections)
                     {
-                        string prefix = ch.Level == "Arc"
+                        string prefix = !isNovel ? "" : ch.Level == "Arc"
                             ? ToRoman(++arcCount) + "   "
                             : ch.Level == "Chapter"
                                 ? (++chapCount) + "   "
@@ -1955,7 +1955,7 @@ public sealed partial class Studio
                         };
                         tocCol.Children.Add(btn);
                     }
-                    return WrapPaperSheet(tocCol, work, true, tocPageNum, false);
+                    return WrapPaperSheet(tocCol, work, isNovel, tocPageNum, false);
                 }));
             }
         }
@@ -2478,8 +2478,6 @@ public sealed partial class Studio
         }
 
         bool needsInlineMastheadOnFirstSection = work.Type!="Revista" && !isNovel && !isLibreta && !isReporte;
-        if(work.Type=="Revista")
-            pages.Insert(0,new DocumentPageItem(1,"Portada",null,()=>BuildNovelCoverCanvas(work,false,decodeWidth)));
         int arcOrdinal = 0, novelChapOrdinal = 0, reporteNumOrdinal = 0;
 
         for (int sIdx = 0; sIdx < sections.Count; sIdx++)

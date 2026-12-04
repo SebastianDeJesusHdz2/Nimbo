@@ -1226,6 +1226,7 @@ public static class Publisher
                 tex.AppendLine(@"\end{tabularx}}\par\medskip");
             }
             if (novel && work.Publication.Contents && work.Chapters.Count > 0) tex.AppendLine(@"\tableofcontents");
+            else if (!glossary && work.Type=="Revista" && work.Publication.Contents && work.Chapters.Count>1)tex.AppendLine(@"\tableofcontents\clearpage");
             else if (!glossary && !novel && !isLibreta && !isReporte && work.Type is not ("CV" or "Carta" or "Acta") && work.Publication.Contents && work.Chapters.Count > 1) tex.AppendLine(@"\tableofcontents\medskip");
             if (glossary)
             {
@@ -1290,6 +1291,7 @@ public static class Publisher
                             (chapter.Level == "Arc" ? @"\part{" : chapter.Level == "Subchapter" ? @"\section{" : @"\chapter{") + (chapter.DisplayHeadline ? @"{\Huge "+heading+"}" : heading) + "}" :
                             work.Type is "Informe" or "Artículo" or "Propuesta" or "Documento" ? @"\section{\color{accent}" + heading + "}" : work.Type == "Carta" ? @"\medskip" : @"\section*{\color{accent}" + heading + @"}\vspace{-0.18cm}\noindent{\color{accent!45}\rule{\linewidth}{0.7pt}}\par\smallskip");
                     }
+                    if(work.Type=="Revista" && !chapter.DisplayHeadline)tex.AppendLine(@"\addcontentsline{toc}{section}{"+heading+"}");
                     if(chapter.TextColumns==2)tex.AppendLine(@"\begin{multicols}{2}\raggedcolumns");
                     if (work.Type == "Apuntes" && chapter.Detail != "")
                         tex.AppendLine(@"\par\smallskip\noindent\colorbox{accent!10}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\small{\bfseries\color{accent}Conceptos y preguntas}\par " + Paragraphs(chapter.Detail) + @"}}\par\smallskip");

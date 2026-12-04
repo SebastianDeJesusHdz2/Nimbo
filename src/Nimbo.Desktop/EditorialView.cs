@@ -111,7 +111,7 @@ public sealed partial class Studio
         Open(magazine,shelf.Save(magazine,0));Layout();
         if(!Visible("Fotoensayo") || !Visible("Noticias breves"))return Fail();
         var issuePages=BuildDocumentPages(magazine,680);
-        if(issuePages[0].Label!="Portada" || issuePages.Count!=magazine.Chapters.Count+1)return Fail();
+        if(issuePages[0].Label!="Portada" || issuePages.Count!=magazine.Chapters.Count+2 || issuePages[1].Label!="Contenido")return Fail();
         foreach(var item in issuePages){
             var sheet=item.BuildSheet();
             if(sheet.Width!=680 || sheet.Height!=880)return Fail();
