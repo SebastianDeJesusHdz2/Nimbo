@@ -10,7 +10,7 @@ cat > "$apps/nimbo.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Nimbo
-Exec="$dest/Nimbo.AppImage"
+Exec=env APPIMAGE_EXTRACT_AND_RUN=1 "$dest/Nimbo.AppImage"
 Terminal=false
 Categories=Office;WordProcessor;
 EOF

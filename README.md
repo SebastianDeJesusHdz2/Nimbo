@@ -1,6 +1,37 @@
 # Nimbo
 
-Estudio de escritura de escritorio para Windows y Linux. Nimbo 0.6.6 usa C# y .NET 10, Avalonia, SQLite y XeLaTeX.
+Nimbo es un estudio de escritura de escritorio para Windows y Linux. Organiza novelas, revistas, presentaciones y otros documentos en una biblioteca local. Escribe por secciones, ilustra tus páginas y prepara tu edición para imprimir.
+
+![Biblioteca de Nimbo con novelas, documentos y revistas en la estantería](docs/capturas/biblioteca.jpg)
+
+## Descargar e instalar
+
+Descarga la [última versión de Nimbo](https://github.com/SebastianDeJesusHdz2/Nimbo/releases/latest). En **Windows x64**, abre `Nimbo-win-Setup.exe`. En **Linux x86-64**, descarga `Nimbo.AppImage`. El paquete incluye .NET en ambos sistemas.
+
+### Linux
+
+Para añadir Nimbo al menú de aplicaciones, pon el AppImage y `instalar-linux.sh` en la misma carpeta y ejecuta desde allí:
+
+```sh
+sh instalar-linux.sh ./Nimbo.AppImage
+```
+
+La instalación es por usuario y no necesita `sudo`. Con el [instalador actualizado](packaging/instalar-linux.sh), el lanzador extrae el AppImage al abrirlo, lo que permite iniciar Nimbo sin FUSE. Si prefieres abrir el archivo directamente, el AppImage también permite iniciar en modo portátil:
+
+```sh
+chmod +x Nimbo.AppImage
+./Nimbo.AppImage --appimage-extract-and-run
+```
+
+Nimbo necesita las bibliotecas del escritorio, incluidas las de X11 o XWayland, fuentes, ICU y OpenSSL. Un sistema mínimo puede requerir paquetes adicionales. La [prueba de compatibilidad](.github/workflows/build.yml) documenta qué paquetes se instalan en cada contenedor. La prueba abre la biblioteca en un servidor gráfico virtual. La exportación a PDF requiere XeLaTeX por separado.
+
+## El editor
+
+![Manuscrito de una novela con texto e ilustraciones](docs/capturas/manuscrito.jpg)
+
+En una revista, elige un diseño visual para cada sección o configura sus columnas, titular y salto de página desde **Manuscrito → Hoja**.
+
+![Editor de revistas con selector visual de diseños y vista previa](docs/capturas/revista.jpg)
 
 ## Primera sesión
 
@@ -8,9 +39,9 @@ Elige un formato en la biblioteca, escribe un título y pulsa **Crear obra**. A 
 
 **LaTeX** entrega un ZIP con el archivo fuente y las ilustraciones. **PDF** requiere una instalación local de XeLaTeX con sus paquetes, por ejemplo TeX Live en Linux o MiKTeX en Windows. En **Preferencias** puedes seleccionar el ejecutable de una instalación existente. En un equipo que ya utilizaba LumenWriter puedes elegir el archivo `Tools/MiKTeX/miktex/bin/x64/xelatex.exe` de ese proyecto. En Ubuntu, los paquetes de la prueba de impresión son `texlive-xetex`, `texlive-latex-extra` y `texlive-fonts-recommended`. Este último aporta las métricas de letra que utiliza Beamer. El runtime de .NET se incluye en los paquetes de distribución.
 
-## Biblioteca anterior
+## Biblioteca y publicación
 
-Las novelas aparecen como libros giratorios con ocho acabados de letras de encuadernación (`Automática`, `Marfil`, `Oro`, `Plata`, `Cobre`, `Carbón`, `Relieve` y `Tejuelo`), y cada formato documental (`Documento`, `Informe`, `Artículo`, `Apuntes`, `CV`, `Carta`, `Propuesta`, `Acta` y `Presentación`) cuenta con su propia miniatura 3D giratoria. En el editor, sitúa el cursor donde quieres una ilustración y abre **Imágenes**. Puedes escoger una imagen o varias, escribir un pie y elegir la composición de cada una, además de insertar subapartados (`### `), listas numeradas (`1. `), tablas editoriales sombreadas, paletas cromáticas (`[[Paleta: #HEX Nombre | ...]]`) y bloques de firmas (`[[Firmas: ...]]`). **Publicar → Vista previa de impresión** permite comprobar el ajuste del texto alrededor de una imagen antes de imprimir.
+Las novelas aparecen como libros giratorios con ocho acabados de letras de encuadernación (`Automática`, `Marfil`, `Oro`, `Plata`, `Cobre`, `Carbón`, `Relieve` y `Tejuelo`), y cada formato documental (`Documento`, `Informe`, `Artículo`, `Apuntes`, `CV`, `Carta`, `Propuesta`, `Acta`, `Presentación` y `Revista`) cuenta con su propia miniatura 3D giratoria. En el editor, sitúa el cursor donde quieres una ilustración y abre **Imágenes**. Puedes escoger una imagen o varias, escribir un pie y elegir la composición de cada una, además de insertar subapartados (`### `), listas numeradas (`1. `), tablas editoriales sombreadas, paletas cromáticas (`[[Paleta: #HEX Nombre | ...]]`) y bloques de firmas (`[[Firmas: ...]]`). **Publicar → Vista previa de impresión** permite comprobar el ajuste del texto alrededor de una imagen antes de imprimir.
 
 En **Glosario → Cuadernillo** puedes elegir el tamaño de papel y exportar todas las fichas o una selección. Cada ficha tiene también su propio botón de PDF. **Publicar → Edición completa y fichas** prepara el manuscrito, el proyecto LaTeX, el glosario y los retratos de personaje con sus datos en PDF.
 
@@ -50,9 +81,30 @@ La compilación en GitHub prepara Windows x64 y Linux x64. Una etiqueta de versi
 
 El avance y las comprobaciones pendientes se registran en [el plan](docs/PLAN.txt).
 
+## Historial de versiones
 
-
-
+| Versión | Cambios principales |
+| --- | --- |
+| 0.7.2 | Ajuste de las fichas de bolsillo ilustradas para evitar líneas huérfanas. |
+| 0.7.1 | Sumario completo de revista en lectura y PDF. |
+| 0.7.0 | Revistas con diseños por sección, menú Hoja para componer el manuscrito y sinopsis en la parte superior de la contraportada. |
+| 0.6.6 | Dimensiones uniformes para todas las páginas de cada documento. |
+| 0.6.5 | Tira de páginas estable en Lectura y glosario con vista de cuadernillo, atributos por clase y exportación selectiva. |
+| 0.6.4 | Más plantillas, mejor ajuste panorámico, fichas por formato y miniaturas que reflejan la obra. |
+| 0.6.3 | Corrección de un fallo al abrir documentos. |
+| 0.6.2 | Corrección de navegación en Lectura, plantillas Libreta y Reporte simplificadas y mejoras en la edición de novela. |
+| 0.6.1 | Lectura página a página y portada de novela ilustrada a página completa con desenfoque. |
+| 0.6.0 | Manuscrito y Lectura específicos por formato, libreta UASLP, reportes de práctica y diez formatos de CV. |
+| 0.5.7 | Autoescala para presentaciones 16:9, más plantillas y comprobaciones de exportación. |
+| 0.5.6 | Correcciones en la vista previa 16:9 y nuevos diseños de diapositivas. |
+| 0.5.5 | Presentaciones interactivas 16:9, fichas de concepto, tablas HUD y glosario exclusivo de novela. |
+| 0.5.4 | Nuevos acabados de encuadernación, miniaturas 3D por formato, paletas y firmas en PDF. |
+| 0.5.3 · Revisión 1 | Tinta Carbón sólida y giro completo de documentos y presentaciones con reverso propio. |
+| 0.5.3 | Barra de escritura fija, acceso a la ficha desde el título y nuevo icono. |
+| 0.5.2 | Colecciones desde la biblioteca, cubierta y contraportada configurables, marcos y proyectos LaTeX con recursos. |
+| 0.5.1 | Primera edición estable, miniaturas por formato y exportación de novela y fichas ilustradas. |
+| 0.5.0 alfa 2 | Búsqueda en el manuscrito y reanudación del último capítulo. |
+| 0.5.0 alfa 1 | Primera edición de escritorio GPLv3 con biblioteca, editor, glosario e impresión en Windows y Linux. |
 
 ## Licencia
 
