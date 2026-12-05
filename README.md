@@ -10,20 +10,20 @@ Descarga la [última versión de Nimbo](https://github.com/SebastianDeJesusHdz2/
 
 ### Linux
 
-Para añadir Nimbo al menú de aplicaciones, pon el AppImage y `instalar-linux.sh` en la misma carpeta y ejecuta desde allí:
+Para añadir Nimbo al menú de aplicaciones, descarga el [instalador actualizado](packaging/instalar-linux.sh), guárdalo junto al AppImage y ejecuta desde allí:
 
 ```sh
 sh instalar-linux.sh ./Nimbo.AppImage
 ```
 
-La instalación es por usuario y no necesita `sudo`. Con el [instalador actualizado](packaging/instalar-linux.sh), el lanzador extrae el AppImage al abrirlo, lo que permite iniciar Nimbo sin FUSE. Si prefieres abrir el archivo directamente, el AppImage también permite iniciar en modo portátil:
+La instalación es por usuario y no necesita `sudo`. El lanzador extrae el AppImage al abrirlo, lo que permite iniciar Nimbo sin FUSE. Si prefieres abrir el archivo directamente, el AppImage también permite iniciar en modo portátil:
 
 ```sh
 chmod +x Nimbo.AppImage
 ./Nimbo.AppImage --appimage-extract-and-run
 ```
 
-Nimbo necesita las bibliotecas del escritorio, incluidas las de X11 o XWayland, fuentes, ICU y OpenSSL. Un sistema mínimo puede requerir paquetes adicionales. La [prueba de compatibilidad](.github/workflows/build.yml) documenta qué paquetes se instalan en cada contenedor. La prueba abre la biblioteca en un servidor gráfico virtual. La exportación a PDF requiere XeLaTeX por separado.
+Nimbo necesita las bibliotecas del escritorio, incluidas las de X11 o XWayland, fuentes, ICU y OpenSSL. Un sistema mínimo puede requerir paquetes adicionales. La [prueba de compatibilidad](.github/workflows/build.yml) documenta qué paquetes se instalan en cada contenedor. GitHub Actions prueba la instalación por usuario y la apertura de la biblioteca en Ubuntu 24.04, Debian 13, Fedora 44 y CachyOS x86-64 con un servidor gráfico virtual. La exportación a PDF requiere XeLaTeX por separado.
 
 ## El editor
 
@@ -77,11 +77,13 @@ La última prueba requiere XeLaTeX. La variable opcional `NIMBO_XELATEX` selecci
 - `Nimbo.Publishing` compone PDF y proyectos LaTeX en carpetas temporales y entrega el resultado mediante reemplazo al finalizar.
 - `Nimbo.Desktop` contiene las ventanas de Avalonia y el arranque con Velopack.
 
-La compilación en GitHub prepara Windows x64 y Linux x64. Una etiqueta de versión que empiece con `v` genera un borrador de publicación. En Linux el instalador por usuario se ejecuta con `sh instalar-linux.sh ./Nimbo.AppImage`, sustituyendo el nombre por el archivo descargado. Las actualizaciones del lanzador requieren versiones publicadas en GitHub Releases.
+La compilación en GitHub prepara Windows x64 y Linux x64. Una etiqueta de versión que empiece con `v` genera un borrador de publicación. Las actualizaciones del lanzador requieren versiones publicadas en GitHub Releases.
 
 El avance y las comprobaciones pendientes se registran en [el plan](docs/PLAN.txt).
 
 ## Historial de versiones
+
+Resumen de las versiones etiquetadas y de las alfas documentadas en [el plan](docs/PLAN.txt).
 
 | Versión | Cambios principales |
 | --- | --- |
@@ -103,6 +105,9 @@ El avance y las comprobaciones pendientes se registran en [el plan](docs/PLAN.tx
 | 0.5.3 | Barra de escritura fija, acceso a la ficha desde el título y nuevo icono. |
 | 0.5.2 | Colecciones desde la biblioteca, cubierta y contraportada configurables, marcos y proyectos LaTeX con recursos. |
 | 0.5.1 | Primera edición estable, miniaturas por formato y exportación de novela y fichas ilustradas. |
+| 0.5.0 alfa 8.1 | Maquetación de bolsillo más compacta y pruebas del cuadernillo y la ficha individual. |
+| 0.5.0 alfa 8 | Estantería continua, nuevas paletas, galerías de imágenes y cuadernillo con fichas por clase. |
+| 0.5.0 alfa 3 | Plantillas de CV, campos por formato, búsqueda en el glosario y vista previa con XeLaTeX. |
 | 0.5.0 alfa 2 | Búsqueda en el manuscrito y reanudación del último capítulo. |
 | 0.5.0 alfa 1 | Primera edición de escritorio GPLv3 con biblioteca, editor, glosario e impresión en Windows y Linux. |
 
