@@ -25,7 +25,13 @@ jobs:
           dotnet-version: 10.0.x
       - name: Verificar biblioteca e intercambio LaTeX
         run: dotnet run --project tests/Nimbo.Checks -c Release
+      - uses: actions/cache@v4
+        id: tex-cache
+        with:
+          path: artifacts/texlive
+          key: texlive-${{ matrix.rid }}-${{ hashFiles('packaging/preparar-tex.ps1') }}
       - name: Preparar TeX Live portátil
+        if: steps.tex-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: ./packaging/preparar-tex.ps1 -Destination "artifacts/texlive" -Staging "$env:RUNNER_TEMP/tex-bootstrap"
       - name: Verificar libro ilustrado y glosario A6 con XeLaTeX
@@ -58,7 +64,13 @@ jobs:
         run: dotnet publish src/Nimbo.Desktop -c Release -r ${{ matrix.rid }} --self-contained -o artifacts/app
       - name: Incorporar el motor al paquete de escritorio
         shell: pwsh
-        run: Move-Item -LiteralPath artifacts/texlive -Destination artifacts/app/texlive
+        run: |
+          if ($IsWindows) {
+            Copy-Item -LiteralPath artifacts/texlive -Destination artifacts/app/texlive -Recurse
+          } else {
+            cp -a artifacts/texlive artifacts/app/texlive
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
       - name: Abrir la biblioteca en Linux
         if: runner.os == 'Linux'
         run: NIMBO_UI_CAPTURE="$RUNNER_TEMP/Biblioteca.png" xvfb-run -a -s "-screen 0 1920x1080x24" artifacts/app/Nimbo.Desktop --verify-ui
@@ -93,6 +105,9 @@ jobs:
           icon=src/Nimbo.Desktop/Art/nimbo.png
           if [[ "$RUNNER_OS" == Windows ]]; then icon=src/Nimbo.Desktop/Art/nimbo.ico; fi
           ./tools/vpk pack --icon "$icon" --packId Nimbo --packTitle Nimbo --packVersion "$version" --runtime ${{ matrix.rid }} --packDir artifacts/app --mainExe ${{ matrix.exe }} --outputDir artifacts/release
+      - name: Medir los instaladores
+        shell: pwsh
+        run: Get-ChildItem artifacts/release -File | Select-Object Name, Length
       - if: runner.os == 'Linux'
         run: cp -r packaging/instalar-linux.sh "$RUNNER_TEMP/Biblioteca.png" "$RUNNER_TEMP/vistas" "$RUNNER_TEMP/CV" artifacts/release/
       - name: Instalar y abrir desde el escritorio de Linux

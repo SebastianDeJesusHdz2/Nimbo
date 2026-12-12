@@ -50,15 +50,17 @@ if ($IsWindows) {
     $manager = Join-Path $destinationPath "bin/$platform/tlmgr"
 }
 $packages = @(
-    'collection-xetex', 'collection-luatex',
-    'collection-latexrecommended', 'collection-mathscience',
+    'xetex', 'fontspec', 'luahbtex', 'luaotfload', 'lualatex-math',
+    'collection-latexrecommended',
     'babel-spanish', 'babel-english', 'hyphen-spanish', 'csquotes', 'biblatex', 'biber', 'natbib',
     'beamer', 'beamertheme-metropolis', 'pgf', 'pgfplots', 'tcolorbox', 'standalone',
     'geometry', 'enumitem', 'titlesec', 'fancyhdr', 'tempora', 'newtx', 'tex-gyre', 'lm',
     'caption', 'wrapfig', 'float', 'subfig', 'pdfpages', 'adjustbox', 'lettrine',
     'booktabs', 'multirow', 'tabularray', 'xltabular', 'colortbl',
     'microtype', 'siunitx', 'mathtools', 'unicode-math', 'hyperref',
-    'listings', 'algorithm2e', 'circuitikz', 'mhchem', 'makeindex', 'imakeidx'
+    'listings', 'algorithm2e', 'algorithmicx', 'circuitikz', 'mhchem', 'chemfig', 'physics',
+    'stmaryrd', 'cancel', 'empheq', 'nicematrix', 'makeindex', 'imakeidx', 'glossaries',
+    'forest', 'cleveref', 'endnotes', 'marginnote', 'paracol', 'sidenotes', 'pdflscape'
 )
 & $manager -repository $repository install @packages
 $bin = Join-Path $destinationPath "bin/$platform"
