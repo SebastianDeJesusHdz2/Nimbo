@@ -25,12 +25,15 @@ jobs:
           dotnet-version: 10.0.x
       - name: Verificar biblioteca e intercambio LaTeX
         run: dotnet run --project tests/Nimbo.Checks -c Release
+      - name: Preparar TeX Live portátil
+        shell: pwsh
+        run: ./packaging/preparar-tex.ps1 -Destination "artifacts/texlive" -Staging "$env:RUNNER_TEMP/tex-bootstrap"
       - name: Verificar libro ilustrado y glosario A6 con XeLaTeX
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends texlive-xetex texlive-latex-extra texlive-fonts-recommended poppler-utils
-          NIMBO_SAMPLE_ART="$GITHUB_WORKSPACE/src/Nimbo.Desktop/Art" NIMBO_SAMPLE_DIR="$RUNNER_TEMP/CV" dotnet run --project tests/Nimbo.Checks -c Release -- --pdf
+          sudo apt-get install -y --no-install-recommends poppler-utils
+          NIMBO_XELATEX="$PWD/artifacts/texlive/bin/x86_64-linux/xelatex" NIMBO_SAMPLE_ART="$GITHUB_WORKSPACE/src/Nimbo.Desktop/Art" NIMBO_SAMPLE_DIR="$RUNNER_TEMP/CV" dotnet run --project tests/Nimbo.Checks -c Release -- --pdf
       - name: Comprobar la paginación de las fichas de bolsillo
         if: runner.os == 'Linux'
         run: |
@@ -53,6 +56,9 @@ jobs:
           PY
       - name: Publicar escritorio
         run: dotnet publish src/Nimbo.Desktop -c Release -r ${{ matrix.rid }} --self-contained -o artifacts/app
+      - name: Incorporar el motor al paquete de escritorio
+        shell: pwsh
+        run: Move-Item -LiteralPath artifacts/texlive -Destination artifacts/app/texlive
       - name: Abrir la biblioteca en Linux
         if: runner.os == 'Linux'
         run: NIMBO_UI_CAPTURE="$RUNNER_TEMP/Biblioteca.png" xvfb-run -a -s "-screen 0 1920x1080x24" artifacts/app/Nimbo.Desktop --verify-ui
@@ -96,6 +102,7 @@ jobs:
           sh packaging/instalar-linux.sh artifacts/release/Nimbo.AppImage
           test -f "$XDG_DATA_HOME/applications/nimbo.desktop"
           xvfb-run -a env APPIMAGE_EXTRACT_AND_RUN=1 "$XDG_DATA_HOME/Nimbo/Nimbo.AppImage" --verify-ui
+          env APPIMAGE_EXTRACT_AND_RUN=1 "$XDG_DATA_HOME/Nimbo/Nimbo.AppImage" --verify-pdf-integrado
       - name: Instalar y abrir la edición distribuida de Windows
         if: runner.os == 'Windows'
         shell: pwsh
@@ -105,7 +112,11 @@ jobs:
           if($install.ExitCode -ne 0){exit $install.ExitCode}
           $app=Join-Path $env:LOCALAPPDATA 'Nimbo/current/Nimbo.Desktop.exe'
           $opened=Start-Process -FilePath $app -ArgumentList '--verify-ui' -PassThru -Wait -WindowStyle Hidden
-          exit $opened.ExitCode
+          if($opened.ExitCode -ne 0){exit $opened.ExitCode}
+          $log=Join-Path $env:RUNNER_TEMP 'nimbo-pdf.log'
+          $pdf=Start-Process -FilePath $app -ArgumentList '--verify-pdf-integrado' -PassThru -Wait -WindowStyle Hidden -RedirectStandardError $log
+          Get-Content $log
+          exit $pdf.ExitCode
       - uses: actions/upload-artifact@v4
         with:
           name: Nimbo-${{ matrix.rid }}
@@ -138,9 +149,14 @@ jobs:
           IMAGE: ${{ matrix.image }}
           DEPENDENCIES: ${{ matrix.dependencies }}
         run: |
-          docker run --rm -i --mount "type=bind,source=$PWD/packages,target=/packages,readonly" \
-            -e DEPENDENCIES "$IMAGE" sh -eu -s <<'CONTAINER'
-          sh -eu -c "$DEPENDENCIES"
+          docker build -t nimbo-linux-check --build-arg "BASE=$IMAGE" --build-arg "DEPENDENCIES=$DEPENDENCIES" - <<'DOCKERFILE'
+          ARG BASE
+          FROM ${BASE}
+          ARG DEPENDENCIES
+          RUN sh -eu -c "$DEPENDENCIES"
+          DOCKERFILE
+          docker run --rm --network none -i --mount "type=bind,source=$PWD/packages,target=/packages,readonly" \
+            nimbo-linux-check sh -eu -s <<'CONTAINER'
           useradd -m nimbo
           runuser -u nimbo -- sh -eu -s <<'USER'
           export XDG_DATA_HOME="$HOME/Datos de prueba"
@@ -148,6 +164,7 @@ jobs:
           desktop-file-validate "$XDG_DATA_HOME/applications/nimbo.desktop"
           grep -Fx "Exec=env APPIMAGE_EXTRACT_AND_RUN=1 \"$XDG_DATA_HOME/Nimbo/Nimbo.AppImage\"" "$XDG_DATA_HOME/applications/nimbo.desktop"
           xvfb-run -a env APPIMAGE_EXTRACT_AND_RUN=1 "$XDG_DATA_HOME/Nimbo/Nimbo.AppImage" --verify-ui
+          env APPIMAGE_EXTRACT_AND_RUN=1 "$XDG_DATA_HOME/Nimbo/Nimbo.AppImage" --verify-pdf-integrado
           USER
           CONTAINER
   release:

@@ -111,8 +111,9 @@ public sealed partial class Studio : Window
     string Config(string name) => Path.Combine(shelf.Root, name + ".txt");
     string? Engine()
     {
-        if (File.Exists(Config("xelatex"))) return File.ReadAllText(Config("xelatex"));
-        return Environment.GetEnvironmentVariable("NIMBO_XELATEX");
+        var preference = Config("xelatex");
+        var configured = File.Exists(preference) ? File.ReadAllText(preference).Trim() : null;
+        return File.Exists(configured) ? configured : PortableTex.Find() ?? Environment.GetEnvironmentVariable("NIMBO_XELATEX");
     }
     void Preferences()
     {
@@ -127,7 +128,11 @@ public sealed partial class Studio : Window
             var f=(await StorageProvider.OpenFilePickerAsync(new(){Title="Fondo PNG o JPEG"})).FirstOrDefault()?.TryGetLocalPath();
             if(f!=null){File.WriteAllText(Config("fondo"),shelf.AddImage(f));Library();}
         })));if(File.Exists(Config("fondo")))backgrounds.Children.Add(Action("Quitar fondo",()=>Run(()=>{File.Delete(Config("fondo"));Library();})));design.Children.Add(backgrounds);
-        publishing.Children.Add(Label("Motor de publicación")); publishing.Children.Add(Label(Engine() ?? "XeLaTeX del sistema"));
+        publishing.Children.Add(Label("Motor de publicación")); var selectedEngine = Engine();
+        var portableEngine = PortableTex.Find();
+        publishing.Children.Add(Label(selectedEngine != null && selectedEngine == portableEngine ? "XeLaTeX integrado · funciona sin conexión" : selectedEngine ?? "XeLaTeX del sistema"));
+        if(portableEngine != null && selectedEngine != portableEngine)
+            publishing.Children.Add(Action("Usar LaTeX integrado", () => Run(() => { File.Delete(Config("xelatex")); Preferences(); })));
         publishing.Children.Add(Action("Seleccionar XeLaTeX…", async () => await Guard(async () =>
         {
             var path = (await StorageProvider.OpenFilePickerAsync(new() { Title = "Seleccionar xelatex o xelatex.exe" })).FirstOrDefault()?.TryGetLocalPath();

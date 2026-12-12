@@ -1349,6 +1349,7 @@ public static class Publisher
             File.WriteAllText(Path.Combine(temp, "obra.tex"), tex.ToString());
             if (pdf)
             {
+                engine ??= PortableTex.Find();
                 if(!glossary && work.UseTexSource){
                     var program=work.TexEngine=="Automático"?Regex.Match(work.TexSource,@"(?im)^%\s*!\s*TeX\s+program\s*=\s*(pdflatex|lualatex|xelatex)\b").Groups[1].Value.ToLowerInvariant():work.TexEngine;
                     if(program is "pdflatex" or "lualatex")

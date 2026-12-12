@@ -15,6 +15,8 @@ internal static class Program
     public static int Main(string[] args)
     {
         VelopackApp.Build().Run();
+        if (args is ["--verify-pdf-integrado"])
+            return VerifyIntegratedPdf().GetAwaiter().GetResult();
         if(args is ["--importar-biblioteca",var source]){
             var shelf=new Nimbo.Storage.Shelf(Nimbo.Storage.UserLibrary.OpenDirectory(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)));
             Nimbo.Storage.Legacy.Import(shelf,source);return 0;
@@ -30,6 +32,61 @@ internal static class Program
             }finally{Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();scratch.Delete(true);}
         }
         return AppBuilder.Configure<App>().UsePlatformDetect().StartWithClassicDesktopLifetime(args);
+    }
+
+    static async Task<int> VerifyIntegratedPdf()
+    {
+        using var scratch = new TemporaryPdfDirectory();
+        try
+        {
+            var engine = Nimbo.Publishing.PortableTex.Find()
+                ?? throw new IOException("No se encontró XeLaTeX dentro de Nimbo.");
+            foreach (var format in Nimbo.Core.Format.All)
+            {
+                var work = format.Create("Prueba sin conexión — " + format.Name);
+                work.Chapters[0].PlainText = "Nimbo exporta esta página sin conexión.";
+                await Export(work, format.Name);
+            }
+
+            foreach (var name in new[] { "xelatex", "pdflatex", "lualatex" })
+            {
+                var work = Nimbo.Core.Format.All.First(f => f.Name == "Documento").Create(name);
+                work.UseTexSource = true;
+                work.TexEngine = name;
+                work.TexSource = @"\documentclass{article}
+\usepackage[spanish]{babel}
+\usepackage{booktabs,amsmath,siunitx,pgfplots}
+\pgfplotsset{compat=1.18}
+\begin{document}
+\begin{tikzpicture}\begin{axis}\addplot coordinates {(0,0) (1,2)};\end{axis}\end{tikzpicture}
+\[ a^2+b^2=c^2 \qquad \qty{3}{\metre} \]
+\end{document}";
+                await Export(work, name);
+            }
+            return 0;
+
+            async Task Export(Nimbo.Core.Work work, string file)
+            {
+                var pdf = Path.Combine(scratch.Path, file + ".pdf");
+                await Nimbo.Publishing.Publisher.Export(work, scratch.Path, pdf, true, engine: engine);
+                using var input = File.OpenRead(pdf);
+                Span<byte> header = stackalloc byte[5];
+                input.ReadExactly(header);
+                if (!header.SequenceEqual("%PDF-"u8))
+                    throw new InvalidDataException("PDF inválido: " + file);
+            }
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(error);
+            return 1;
+        }
+    }
+
+    sealed class TemporaryPdfDirectory : IDisposable
+    {
+        public string Path { get; } = Directory.CreateTempSubdirectory("nimbo-pdf-").FullName;
+        public void Dispose() => Directory.Delete(Path, true);
     }
 }
 public sealed class App : Avalonia.Application
