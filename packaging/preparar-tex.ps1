@@ -59,7 +59,7 @@ $packages = @(
     'booktabs', 'multirow', 'tabularray', 'xltabular', 'colortbl',
     'microtype', 'siunitx', 'mathtools', 'unicode-math', 'hyperref',
     'listings', 'algorithm2e', 'algorithmicx', 'circuitikz', 'mhchem', 'chemfig', 'physics',
-    'stmaryrd', 'cancel', 'empheq', 'nicematrix', 'makeindex', 'imakeidx', 'glossaries',
+    'stmaryrd', 'cancel', 'nicematrix', 'makeindex', 'imakeidx', 'glossaries',
     'forest', 'cleveref', 'endnotes', 'marginnote', 'paracol', 'sidenotes', 'pdflscape'
 )
 & $manager -repository $repository install @packages
