@@ -2137,7 +2137,7 @@ public sealed partial class Studio
         {
             var items = new List<(double Weight, Func<Control> Build)>();
 
-            if (section.Detail != "")
+            if (work.Type!="Revista" && section.Detail != "")
             {
                 var detailTitle = work.Type == "Apuntes" ? "Conceptos y preguntas" : EditorialTemplate.DetailLabel(work.Type);
                 var detailText = section.Detail;
@@ -2262,7 +2262,8 @@ public sealed partial class Studio
             var rows = Illustrations.Rows(section).ToList();
             var used = new HashSet<int>();
             int start = 0;
-            if (rows.Count == 0 && section.Images.Count > 0 && Illustrations.Layout(section, 0).StartsWith("Ajustar"))
+            if(section.HasLeadImage)used.Add(0);
+            if (rows.Count == 0 && section.Images.Count > 0 && !section.HasLeadImage && Illustrations.Layout(section, 0).StartsWith("Ajustar"))
             {
                 items.Add((6.5, IllustrationFactory(0)));
                 used.Add(0);
@@ -2271,12 +2272,18 @@ public sealed partial class Studio
             {
                 var row = rows[rIdx];
                 CollectTextSegmentFactories(section.PlainText[start..row[0].Start]);
-                if (row.Count == 1)
+                var inFlow = row.Where(marker => !section.HasLeadImage || marker.Image != 0).ToArray();
+                if (inFlow.Length == 0)
                 {
-                    int index = row[0].Image;
+                    start = row[^1].End;
+                    continue;
+                }
+                if (inFlow.Length == 1)
+                {
+                    int index = inFlow[0].Image;
                     used.Add(index);
                     var layout = Illustrations.Layout(section, index);
-                    if (layout.StartsWith("Ajustar") && rIdx + 1 <= rows.Count)
+                    if (section.ColumnCount==1 && layout.StartsWith("Ajustar") && inFlow.Length==row.Count)
                     {
                         int nextEnd = rIdx + 1 < rows.Count ? rows[rIdx + 1][0].Start : section.PlainText.Length;
                         var nextText = section.PlainText[row[0].End..nextEnd];
@@ -2310,7 +2317,7 @@ public sealed partial class Studio
                 }
                 else
                 {
-                    var rowIndices = row.Select(s => s.Image).ToArray();
+                    var rowIndices = inFlow.Select(s => s.Image).ToArray();
                     foreach (var ri in rowIndices) used.Add(ri);
                     items.Add((7.0, () =>
                     {
@@ -2529,6 +2536,9 @@ public sealed partial class Studio
             double currentWeight = 0;
             double maxWeight = (sIdx == 0 && needsInlineMastheadOnFirstSection) ? 13.5 : (isNovel ? 15.0 : 17.5);
 
+            if(section.HasLeadImage)maxWeight-=5;
+            if(work.Type=="Revista" && section.Detail!="")maxWeight-=2;
+
             foreach (var (w, factory) in allItems)
             {
                 if (w >= 900)
@@ -2647,18 +2657,43 @@ public sealed partial class Studio
                         });
                     }
 
-                    if(section.TextColumns==2){
-                        var columns=new Grid{ColumnDefinitions=new ColumnDefinitions("*,*"),ColumnSpacing=18};
-                        var left=Column(8);var right=Column(8);
-                        columns.Children.Add(left);Grid.SetColumn(right,1);columns.Children.Add(right);
+                    if (capturedChunkIdx==0)
+                    {
+                        if (work.Type=="Revista" && section.Detail!="")
+                            paper.Children.Add(new TextBlock { Text=section.Detail, FontSize=17, FontStyle=FontStyle.Italic, Foreground=muted, TextWrapping=TextWrapping.Wrap });
+                        if (section.HasLeadImage)
+                        {
+                            if (GetCachedBitmap(System.IO.Path.Combine(shelf.Media,System.IO.Path.GetFileName(section.Images[0])), decodeWidth) is {} photo)
+                                paper.Children.Add(new Image { Source=photo, Height=200, Stretch=Stretch.Uniform, HorizontalAlignment=HorizontalAlignment.Stretch });
+                            if (section.ImageCaptions.TryGetValue(0,out var caption) && caption!="")
+                                paper.Children.Add(new TextBlock { Text=caption, FontSize=12, FontStyle=FontStyle.Italic, Foreground=muted, TextAlignment=TextAlignment.Center, TextWrapping=TextWrapping.Wrap });
+                        }
+                    }
+
+                    if (section.ColumnCount>1){
+                        int count=section.ColumnCount;
+                        var columns=new Grid{ColumnDefinitions=new ColumnDefinitions(string.Join(",",Enumerable.Repeat("*",count))),ColumnSpacing=18};
+                        var stacks=new StackPanel[count];
+                        for(int col=0;col<count;col++){
+                            stacks[col]=Column(8);
+                            Grid.SetColumn(stacks[col],col);
+                            columns.Children.Add(stacks[col]);
+                        }
                         var blocks=chunkFactories.Select(build=>build()).ToList();
-                        double measure=(isNovel?520:680)/2.0-58;
+                        double measure=((isNovel?520:680)-108-18*(count-1))/count;
                         foreach(var block in blocks)block.Measure(new Size(measure,double.PositiveInfinity));
-                        double target=blocks.Sum(b=>b.DesiredSize.Height+8)/2, height=0;
-                        for(int i=0;i<blocks.Count;i++){
-                            double item=blocks[i].DesiredSize.Height+8;
-                            if(i==0 || height+item/2<=target){left.Children.Add(blocks[i]);height+=item;}
-                            else{right.Children.Add(blocks[i]);height=double.PositiveInfinity;}
+                        double remaining=blocks.Sum(b=>b.DesiredSize.Height+8);
+                        int active=0;
+                        double height=0;
+                        foreach(var block in blocks){
+                            double item=block.DesiredSize.Height+8;
+                            if(active<count-1 && height>0 && height+item/2>remaining/(count-active)){
+                                remaining-=height;
+                                active++;
+                                height=0;
+                            }
+                            stacks[active].Children.Add(block);
+                            height+=item;
                         }
                         paper.Children.Add(columns);
                     }else foreach(var buildCtrl in chunkFactories)paper.Children.Add(buildCtrl());

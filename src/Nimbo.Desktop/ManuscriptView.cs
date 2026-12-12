@@ -422,20 +422,22 @@ public sealed partial class Studio
 
                 if(work.Type=="Revista"){
                     var gallery=new WrapPanel();
-                    foreach(var (name,cols,large) in new[]{("Editorial",1,false),("Reportaje",2,true),("Fotoensayo",1,true),("Noticias breves",2,false)}){
+                    foreach (var layout in MagazineLayout.All){
+                        int cols=layout.Columns;
                         var sample=new StackPanel{Spacing=3,Width=44,Margin=new Thickness(6)};
-                        sample.Children.Add(new Border{Height=large?7:3,Background=Accent});
-                        var stripes=new Grid{ColumnDefinitions=new ColumnDefinitions(cols==2?"*,*":"*"),ColumnSpacing=3};
+                        sample.Children.Add(new Border{Height=layout.Headline?7:3,Background=Accent});
+                        if(layout.LeadImage)sample.Children.Add(new Border{Height=15,Background=PanelColor,BorderBrush=Quiet,BorderThickness=new Thickness(1)});
+                        var stripes=new Grid{ColumnDefinitions=new ColumnDefinitions(string.Join(",",Enumerable.Repeat("*",cols))),ColumnSpacing=3};
                         for(int col=0;col<cols;col++){
                             var lines=new StackPanel{Spacing=2};
                             for(int line=0;line<4;line++)lines.Children.Add(new Border{Height=1,Background=Quiet});
                             Grid.SetColumn(lines,col);stripes.Children.Add(lines);
                         }
                         sample.Children.Add(stripes);
-                        var tile=Column(2);tile.Children.Add(sample);tile.Children.Add(Label(name,11));
+                        var tile=Column(2);tile.Children.Add(sample);tile.Children.Add(Label(layout.Name,11));
                         var button=new Button{Content=tile,Margin=new Thickness(0,0,5,0)};
                         ToolTip.SetTip(button,"Aplicar a esta sección conservando el contenido");
-                        button.Click+=(_,_)=>{c.DisplayHeadline=large;c.TextColumns=cols;c.StartOnNewPage=true;Changed();renderPreviewNow?.Invoke();};
+                        button.Click+=(_,_)=>{layout.Apply(c);Changed();renderPreviewNow?.Invoke();};
                         gallery.Children.Add(button);
                     }
                     docCard.Children.Add(Kicker("Diseño de esta sección"));docCard.Children.Add(gallery);
@@ -579,6 +581,9 @@ public sealed partial class Studio
                     }
                     pageMenu.Items.Add(MenuAction("Una columna",()=>SetPage(1,c.DisplayHeadline,c.StartOnNewPage)));
                     pageMenu.Items.Add(MenuAction("Dos columnas",()=>SetPage(2,c.DisplayHeadline,c.StartOnNewPage)));
+                    pageMenu.Items.Add(MenuAction("Tres columnas",()=>SetPage(3,c.DisplayHeadline,c.StartOnNewPage)));
+                    pageMenu.Items.Add(MenuAction("Primera imagen a todo lo ancho",()=>{c.FullWidthLeadImage=true;Changed();renderPreviewNow?.Invoke();}));
+                    pageMenu.Items.Add(MenuAction("Primera imagen en el flujo",()=>{c.FullWidthLeadImage=false;Changed();renderPreviewNow?.Invoke();}));
                     pageMenu.Items.Add(MenuAction("Titular grande",()=>SetPage(c.TextColumns,true,c.StartOnNewPage)));
                     pageMenu.Items.Add(MenuAction("Título normal",()=>SetPage(c.TextColumns,false,c.StartOnNewPage)));
                     pageMenu.Items.Add(MenuAction("Iniciar sección en página nueva",()=>SetPage(c.TextColumns,c.DisplayHeadline,true)));

@@ -46,6 +46,7 @@ try
     var issue=EditorialTemplate.For(magazine)[0].Create(magazine,"La orilla");
     var feature=issue.Chapters.Single(s=>s.Title=="Reportaje");
     Check(feature.TextColumns==2 && feature.DisplayHeadline && feature.StartOnNewPage,"diseño del reportaje");
+    Check(issue.Chapters.Single(s=>s.Title=="Agenda").ColumnCount==3,"agenda de tres columnas");
     feature.PlainText="Al amanecer abren el puerto.\n\nDesde el faro se ve la plaza.";
     var issueZip=Path.Combine(root,"revista.zip");
     await Publisher.Export(issue,shelf.Media,issueZip,false);
@@ -58,6 +59,9 @@ try
             issue.CoverImage=shelf.AddImage(Path.Combine(artDir,"observatorio.jpg"));
             feature.Images.Add(shelf.AddImage(Path.Combine(artDir,"coleccion.jpg")));
             feature.ImageCaptions[0]="Cuaderno de campo";
+            MagazineLayout.All.Single(layout=>layout.Name=="Apertura ilustrada").Apply(feature);
+            feature.PlainText=Illustrations.At(0)+"\n\n"+feature.PlainText;
+            feature.Detail="Crónica del litoral";
         }
         issue.Chapters[0].PlainText="Este número sigue las huellas del puerto antiguo.";
         issue.Chapters[2].PlainText="¿Qué guarda la memoria del agua? Los nombres que cada barrio da a su orilla.";

@@ -985,7 +985,7 @@ public static class Publisher
             tex.AppendLine(@"\definecolor{UASLPblue}{HTML}{004785}");
             tex.AppendLine(@"\definecolor{UASLPgreen}{HTML}{22714B}");
             tex.AppendLine(@"\definecolor{DarkGray}{HTML}{464646}");
-            if(!glossary && work.Chapters.Any(c=>c.TextColumns==2))tex.AppendLine(@"\usepackage{multicol}");
+            if(!glossary && work.Chapters.Any(c=>c.ColumnCount>1))tex.AppendLine(@"\usepackage{multicol}");
             if(glossary){
                 using var template=typeof(Publisher).Assembly.GetManifestResourceStream("Nimbo.Publishing.fichas.tex")??throw new IOException("Falta la plantilla del cuadernillo.");
                 using var copy=File.Create(Path.Combine(temp,"fichas.tex"));template.CopyTo(copy);
@@ -1292,35 +1292,55 @@ public static class Publisher
                             work.Type is "Informe" or "Artículo" or "Propuesta" or "Documento" ? @"\section{\color{accent}" + heading + "}" : work.Type == "Carta" ? @"\medskip" : @"\section*{\color{accent}" + heading + @"}\vspace{-0.18cm}\noindent{\color{accent!45}\rule{\linewidth}{0.7pt}}\par\smallskip");
                     }
                     if(work.Type=="Revista" && !chapter.DisplayHeadline)tex.AppendLine(@"\addcontentsline{toc}{section}{"+heading+"}");
-                    if(chapter.TextColumns==2)tex.AppendLine(@"\begin{multicols}{2}\raggedcolumns");
+                    if (work.Type=="Revista" && chapter.Detail!="")
+                        tex.AppendLine(@"\par\smallskip\noindent{\large\itshape "+Escape(chapter.Detail)+@"\par}\medskip");
+                    var used = new HashSet<int>();
+                    if (chapter.HasLeadImage)
+                    {
+                        var opening = chapter.Images[0];
+                        CopyImage(opening);
+                        tex.AppendLine(@"\begin{center}\includegraphics[width=\linewidth,height=.36\textheight,keepaspectratio]{media/"+opening+"}"+Caption(chapter.ImageCaptions.GetValueOrDefault(0))+@"\end{center}");
+                        used.Add(0);
+                    }
+                    int columns = chapter.ColumnCount;
+                    if(columns>1)tex.AppendLine(@"\begin{multicols}{"+columns+@"}\raggedcolumns");
                     if (work.Type == "Apuntes" && chapter.Detail != "")
                         tex.AppendLine(@"\par\smallskip\noindent\colorbox{accent!10}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\small{\bfseries\color{accent}Conceptos y preguntas}\par " + Paragraphs(chapter.Detail) + @"}}\par\smallskip");
-                    else if (chapter.Detail != "")
+                    else if (work.Type!="Revista" && chapter.Detail != "")
                         tex.AppendLine(@"\par\smallskip\noindent{\small\bfseries\color{accent}" + Escape(EditorialTemplate.DetailLabel(work.Type)) + @": }\emph{" + Escape(chapter.Detail) + @"}\par\smallskip");
                     var rows = Illustrations.Rows(chapter).ToList();
-                    var used = new HashSet<int>();
                     int start = 0;
-                    if (rows.Count == 0 && chapter.Images.Count > 0 && Illustrations.Layout(chapter,0).StartsWith("Ajustar"))
+                    if (rows.Count == 0 && columns==1 && chapter.Images.Count > 0 && !chapter.HasLeadImage && Illustrations.Layout(chapter,0).StartsWith("Ajustar"))
                     {
                         Image(chapter.Images[0], Illustrations.Layout(chapter,0),chapter.ImageCaptions.GetValueOrDefault(0)); used.Add(0);
                     }
                     foreach (var row in rows)
                     {
                         tex.AppendLine(Paragraphs(chapter.PlainText[start..row[0].Start],true));
-                        if(row.Count>1)tex.AppendLine(@"\begin{center}");
-                        for(int col=0;col<row.Count;col++){
-                            int index=row[col].Image;var key=chapter.Images[index];used.Add(index);
+                        var inFlow = row.Where(marker => !chapter.HasLeadImage || marker.Image != 0).ToArray();
+                        if(inFlow.Length>1)tex.AppendLine(@"\begin{center}");
+                        for(int col=0;col<inFlow.Length;col++){
+                            int index=inFlow[col].Image;var key=chapter.Images[index];used.Add(index);
                             var caption=chapter.ImageCaptions.GetValueOrDefault(index);
-                            if(row.Count==1){Image(key,Illustrations.Layout(chapter,index),caption);continue;}
+                            if(inFlow.Length==1){PrintIllustration(index);continue;}
                             CopyImage(key);
                             if(col>0)tex.AppendLine(@"\hfill%");
-                            tex.AppendLine(@"\begin{minipage}[t]{"+(row.Count==2?".475":".31")+@"\linewidth}\centering\vspace{0pt}\includegraphics[width=\linewidth,height=.25\textheight,keepaspectratio]{media/"+key+"}"+Caption(caption)+@"\end{minipage}%");
+                            tex.AppendLine(@"\begin{minipage}[t]{"+(inFlow.Length==2?".475":".31")+@"\linewidth}\centering\vspace{0pt}\includegraphics[width=\linewidth,height=.25\textheight,keepaspectratio]{media/"+key+"}"+Caption(caption)+@"\end{minipage}%");
                         }
-                        if(row.Count>1)tex.AppendLine(@"\end{center}");
+                        if(inFlow.Length>1)tex.AppendLine(@"\end{center}");
                         start=row[^1].End;
                     }
                     tex.AppendLine(Paragraphs(chapter.PlainText[start..],true));
-                    for (int i = 0; i < chapter.Images.Count; i++) if (!used.Contains(i)) Image(chapter.Images[i], Illustrations.Layout(chapter,i),chapter.ImageCaptions.GetValueOrDefault(i));
+                    for (int i = 0; i < chapter.Images.Count; i++) if (!used.Contains(i)) PrintIllustration(i);
+                    void PrintIllustration(int index)
+                    {
+                        var layout=Illustrations.Layout(chapter,index);
+                        bool fullPage=columns>1 && layout=="Página completa";
+                        if(fullPage)tex.AppendLine(@"\end{multicols}");
+                        if(columns>1 && layout.StartsWith("Ajustar"))layout="Centrada";
+                        Image(chapter.Images[index],layout,chapter.ImageCaptions.GetValueOrDefault(index));
+                        if(fullPage)tex.AppendLine(@"\begin{multicols}{"+columns+@"}\raggedcolumns");
+                    }
                     if(work.Type=="CV"){
                         foreach(var entry in chapter.Entries){
                             tex.AppendLine(@"\par\medskip\noindent{\bfseries "+Escape(entry.Heading)+@"}\hfill{\small "+Escape(entry.Period)+@"}\par\nopagebreak");
@@ -1335,7 +1355,7 @@ public static class Publisher
                         else
                             tex.AppendLine(@"\par\medskip\textit{" + Escape(chapter.Summary) + "}");
                     }
-                    if(chapter.TextColumns==2)tex.AppendLine(@"\end{multicols}");
+                    if(columns>1)tex.AppendLine(@"\end{multicols}");
                     if (isResumen && work.Publication.Contents && !reporteTocPrinted)
                     {
                         tex.AppendLine(@"\par\bigskip\tableofcontents\bigskip");

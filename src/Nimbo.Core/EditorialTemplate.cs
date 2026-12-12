@@ -26,7 +26,10 @@ public sealed record EditorialTemplate(string Name, string Style, string[] Secti
             "Revista" => [
                 new("Número cultural", "Revista", ["Editorial", "Reportaje", "Entrevista", "Agenda"]),
                 new("Edición fotográfica", "Revista", ["Apertura", "Fotoensayo", "Notas de campo", "Créditos"]),
-                new("Actualidad", "Revista", ["En portada", "Noticias", "Reportaje", "Opinión"])
+                new("Actualidad", "Revista", ["En portada", "Noticias", "Reportaje", "Opinión"]),
+                new("Dossier temático", "Revista", ["Editorial", "Dossier", "Análisis", "Entrevista", "En breve", "Créditos"]),
+                new("Arte y diseño", "Revista", ["Apertura", "Galería", "Conversación", "Notas de campo", "Cartelera", "Créditos"]),
+                new("Ciencia y divulgación", "Revista", ["En portada", "Análisis", "Reportaje", "Entrevista", "En breve", "Referencias"])
             ],
             "CV" =>
             [
@@ -209,11 +212,8 @@ public sealed record EditorialTemplate(string Name, string Style, string[] Secti
         }
         if(format.Name=="Revista"){
             work.CoverStyle="Cabecera";
-            foreach(var section in work.Chapters){
-                section.StartOnNewPage=true;
-                section.DisplayHeadline=section.Title is "Apertura" or "En portada" or "Fotoensayo" or "Reportaje";
-                section.TextColumns=section.Title is "Reportaje" or "Noticias" or "Agenda" or "Notas de campo" ? 2 : 1;
-            }
+            foreach (var section in work.Chapters)
+                MagazineLayout.ForSection(section.Title).Apply(section);
         }
         return work;
     }

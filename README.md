@@ -23,13 +23,13 @@ chmod +x Nimbo.AppImage
 ./Nimbo.AppImage --appimage-extract-and-run
 ```
 
-Nimbo necesita las bibliotecas del escritorio, incluidas las de X11 o XWayland, fuentes, ICU y OpenSSL. Un sistema mínimo puede requerir paquetes adicionales. La [prueba de compatibilidad](.github/workflows/build.yml) documenta qué paquetes se instalan en cada contenedor. GitHub Actions prueba la instalación por usuario y la apertura de la biblioteca en Ubuntu 24.04, Debian 13, Fedora 44 y CachyOS x86-64 con un servidor gráfico virtual. La exportación a PDF requiere XeLaTeX por separado.
+Nimbo necesita las bibliotecas del escritorio, incluidas las de X11 o XWayland, fuentes, ICU y OpenSSL. Un sistema mínimo puede requerir paquetes adicionales. La [prueba de compatibilidad](.github/workflows/build.yml) documenta qué paquetes se instalan en cada contenedor. GitHub Actions prueba la instalación por usuario y la apertura de la biblioteca en Ubuntu 24.04, Debian 13, Fedora 44 y CachyOS x86-64 con un servidor gráfico virtual. A partir de 0.7.3, el instalador y el AppImage incluyen su propio TeX Live, listo para exportar a PDF sin conexión.
 
 ## El editor
 
 ![Manuscrito de una novela con texto e ilustraciones](docs/capturas/manuscrito.jpg)
 
-En una revista, elige un diseño visual para cada sección o configura sus columnas, titular y salto de página desde **Manuscrito → Hoja**.
+En una revista, elige un diseño visual para cada sección o configura hasta tres columnas, una imagen de apertura a todo lo ancho, el titular y el salto de página desde **Manuscrito → Hoja**.
 
 ![Editor de revistas con selector visual de diseños y vista previa](docs/capturas/revista.jpg)
 
@@ -37,7 +37,7 @@ En una revista, elige un diseño visual para cada sección o configura sus colum
 
 Elige un formato en la biblioteca, escribe un título y pulsa **Crear obra**. A la izquierda se selecciona la sección o el capítulo. Nimbo guarda después de una pausa al escribir. **Ctrl+S** guarda inmediatamente. Desde **Obra** puedes editar título, autor, portada y descripción. Desde **Glosario** puedes crear fichas, asignar una ficha base y añadir campos heredables.
 
-**LaTeX** entrega un ZIP con el archivo fuente y las ilustraciones. **PDF** requiere una instalación local de XeLaTeX con sus paquetes, por ejemplo TeX Live en Linux o MiKTeX en Windows. En **Preferencias** puedes seleccionar el ejecutable de una instalación existente. En un equipo que ya utilizaba LumenWriter puedes elegir el archivo `Tools/MiKTeX/miktex/bin/x64/xelatex.exe` de ese proyecto. En Ubuntu, los paquetes de la prueba de impresión son `texlive-xetex`, `texlive-latex-extra` y `texlive-fonts-recommended`. Este último aporta las métricas de letra que utiliza Beamer. El runtime de .NET se incluye en los paquetes de distribución.
+**LaTeX** entrega un ZIP con el archivo fuente y las ilustraciones. **PDF** utiliza el TeX Live incluido. La selección trae XeLaTeX, pdfLaTeX y LuaLaTeX, fuentes y paquetes de edición, matemáticas, bibliografía, tablas, presentaciones y gráficos. Las plantillas de Nimbo funcionan con esa selección. Si un proyecto LaTeX propio necesita un paquete adicional, puedes adjuntarlo al proyecto o elegir otra instalación en **Preferencias → Publicación**.
 
 ## Biblioteca y publicación
 
@@ -87,6 +87,7 @@ Resumen de las versiones etiquetadas y de las alfas documentadas en [el plan](do
 
 | Versión | Cambios principales |
 | --- | --- |
+| 0.7.3 | TeX Live integrado para exportar sin conexión y revistas con nuevos formatos, tres columnas y aperturas ilustradas. |
 | 0.7.2 | Ajuste de las fichas de bolsillo ilustradas para evitar líneas huérfanas. |
 | 0.7.1 | Sumario completo de revista en lectura y PDF. |
 | 0.7.0 | Revistas con diseños por sección, menú Hoja para componer el manuscrito y sinopsis en la parte superior de la contraportada. |

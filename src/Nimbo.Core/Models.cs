@@ -66,6 +66,9 @@ public class Chapter : Extensible
     public string Detail { get; set; } = ""; public string Layout { get; set; } = "Texto"; public List<string> Images { get; set; } = []; public Dictionary<int,string> ImageLayouts { get; set; } = []; public string BodyStyle { get; set; } = "Normal";
     public List<ResumeEntry> Entries {get;set;}=[];
     public int TextColumns { get; set; } = 1;
+    [JsonIgnore] public int ColumnCount => Math.Clamp(TextColumns, 1, 3);
+    public bool FullWidthLeadImage { get; set; }
+    [JsonIgnore] public bool HasLeadImage => FullWidthLeadImage && Images.Count > 0;
     public bool DisplayHeadline { get; set; }
     public bool StartOnNewPage { get; set; }
     public int CaretOffset { get; set; }
