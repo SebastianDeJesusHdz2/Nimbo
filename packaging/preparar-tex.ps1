@@ -63,6 +63,17 @@ $packages = @(
     'forest', 'cleveref', 'endnotes', 'marginnote', 'paracol', 'sidenotes', 'pdflscape'
 )
 & $manager -repository $repository install @packages
+# Al ejecutar directamente la AppImage su sistema de archivos es de solo lectura.
+# LuaTeX necesita una caché escribible antes de cargar las fuentes de la primera obra.
+if ($IsLinux) {
+    $config = Join-Path $destinationPath 'texmf.cnf'
+    $lines = Get-Content -LiteralPath $config
+    if (!($lines -match '^TEXMFVAR\s*=')) { throw 'Falta TEXMFVAR en el perfil de TeX Live.' }
+    $lines | ForEach-Object {
+        if ($_ -match '^TEXMFVAR\s*=') { 'TEXMFVAR = $HOME/.cache/NimboStudio/texlive' }
+        else { $_ }
+    } | Set-Content -LiteralPath $config -Encoding utf8NoBOM
+}
 $bin = Join-Path $destinationPath "bin/$platform"
 foreach ($engine in 'xelatex', 'pdflatex', 'lualatex') {
     & (Join-Path $bin "$engine$extension") --version | Select-Object -First 1
