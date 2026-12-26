@@ -89,9 +89,19 @@ public sealed partial class Shelf : Nimbo.Application.IWorkRepository
         using var init = db.CreateCommand();
         init.CommandText = """
           PRAGMA journal_mode=WAL;
+          CREATE TABLE IF NOT EXISTS universes(id TEXT PRIMARY KEY, revision INTEGER NOT NULL, content TEXT NOT NULL);
+          CREATE TABLE IF NOT EXISTS snapshots(id INTEGER PRIMARY KEY, work TEXT NOT NULL, revision INTEGER NOT NULL,
+              stamp INTEGER NOT NULL, label TEXT NOT NULL, content TEXT NOT NULL);
+          CREATE INDEX IF NOT EXISTS history_work ON snapshots(work, label, stamp);
           CREATE TABLE IF NOT EXISTS resources(key TEXT PRIMARY KEY, name TEXT NOT NULL, labels TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS works(id TEXT PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL,
           revision INTEGER NOT NULL, content TEXT NOT NULL, edited TEXT NOT NULL);
+          CREATE TRIGGER IF NOT EXISTS snapshot_before_edit BEFORE UPDATE OF content ON works
+          WHEN NOT EXISTS(SELECT 1 FROM snapshots WHERE work=OLD.id AND label='' AND stamp>unixepoch()-900)
+          BEGIN
+              INSERT INTO snapshots(work,revision,stamp,label,content) VALUES(OLD.id,OLD.revision,unixepoch(),'',OLD.content);
+              DELETE FROM snapshots WHERE id IN (SELECT id FROM snapshots WHERE work=OLD.id AND label='' ORDER BY id DESC LIMIT -1 OFFSET 30);
+          END;
           """;
         init.ExecuteNonQuery();
     }

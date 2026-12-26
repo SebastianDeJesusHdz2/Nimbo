@@ -39,6 +39,16 @@ En la biblioteca puedes elegir Portadas, Catálogo o Lista. **Preferencias** per
 
 ![Editor de revistas con selector visual de diseños y vista previa](docs/capturas/revista.jpg)
 
+### Universo, historial y publicación
+
+Dentro de una obra, abre **Universo → Crear universo** y elige las obras que lo compartirán. Añade tarjetas, imágenes de Recursos y fichas del glosario. **Documentos** permite colocar obras y destinos enlazados de ese universo. Los enlaces de Organizar aparecen al colocar ambos extremos en el lienzo.
+
+- Arrastra el fondo para desplazarte y gira la rueda para cambiar el zoom. Haz doble clic en una tarjeta para editarla. Usa **Ctrl + clic** para seleccionar varias y **Mayús + clic** para seleccionar un grupo.
+- Para enlazar dos tarjetas, selecciónalas en orden y pulsa **Relacionar**. En **Familia**, crea la relación Progenitor desde el padre o madre hacia el descendiente. En **Relaciones** puedes filtrar y retirar vínculos creados en el lienzo.
+- En **Cronología**, crea acontecimientos con año, mes o fecha completa. Vincula su origen a una obra y relaciónalos con personajes para usar los filtros.
+- En **Historial**, guarda un borrador con nombre o compara versiones por sección. La restauración crea una obra independiente. Se conservan hasta 30 versiones automáticas por obra, separadas al menos 15 minutos. El universo se guarda aparte. Para proteger también las imágenes y los universos, respalda la biblioteca completa con Nimbo cerrado.
+- En **Publicar**, revisa las imágenes ausentes, ajusta la impresión, previsualiza y exporta. Escribe `/` al comienzo de una línea del manuscrito para acceder a los bloques, reutilizar imágenes y abrir las herramientas de organización. **Ctrl + K** abre la paleta general.
+
 ### Cubiertas de novela
 
 Abre **Manuscrito → Portada y contraportada · posición e imágenes**. Ajusta el título y la sinopsis con los dos selectores independientes. **Solo imagen** oculta la sinopsis sin borrarla. Para retirar la última hoja de Lectura y del PDF, desactiva **Incluir contraportada** en **Ficha → Impresión**. Si el texto es muy largo, revisa la legibilidad en la vista previa de impresión.
@@ -98,7 +108,7 @@ Resumen de las versiones etiquetadas y de las alfas documentadas en [el plan](do
 | Versión | Cambios principales |
 | --- | --- |
 | 1.0.0 · Futura | Primera edición · Intercambio con Markdown, HTML, EPUB, DOCX, ODT y PNG, recuperación automática, documentación y validación de instaladores y rendimiento. |
-| 0.9.0 · Futura | [Universo](docs/CONTINUIDAD.txt) · Lienzo infinito, construcción de mundos, árboles genealógicos, cronologías, mapas de relaciones e historial con comparación y restauración. |
+| 0.9.0 | [Universo](docs/CONTINUIDAD.txt) · Lienzo compartido, árboles genealógicos, cronologías, mapas de relaciones, historial de versiones, comandos ampliados y centro de publicación. |
 | 0.8.2 | Organización · Recursos de imagen reutilizables, etiquetas, favoritas, enlaces entre obras, secciones y fichas, metas y balance semanal de escritura. |
 | 0.8.1 | Contraportada independiente, ajuste de sinopsis y caché según la calidad gráfica. |
 | 0.8.0 | Horizonte · Mesa de revista, comandos, 23 bloques, tablas por celdas, cuatro temas nuevos y biblioteca con caché de miniaturas. |

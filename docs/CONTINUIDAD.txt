@@ -1,7 +1,7 @@
 NIMBO · CONTINUIDAD DEL PROYECTO
-Base de partida · v0.8.2 Organización
+Base de partida · v0.9.0 Universo
 
-Nimbo es un estudio editorial de escritorio local para Windows y Linux. Mantener la escritura, la maquetación y la exportación PDF disponibles sin conexión. Priorizar la legibilidad, el rendimiento en obras grandes y la compatibilidad con bibliotecas anteriores. El historial publicado está en el README. Los siguientes hitos son planes pendientes.
+Nimbo es un estudio editorial de escritorio local para Windows y Linux. Mantener la escritura, la maquetación y la exportación PDF disponibles sin conexión. Priorizar la legibilidad, el rendimiento en obras grandes y la compatibilidad con bibliotecas anteriores. El historial publicado está en el README. La siguiente entrega prevista es la 1.0.0.
 
 Estado de la 0.8.2
 • Biblioteca → Recursos permite importar, nombrar y etiquetar PNG y JPEG. Incluye imágenes antiguas de media, que inicialmente pueden mostrar su clave. Usar desde Imágenes en el manuscrito o desde la portada. El nombre visible se guarda en resources y no altera las referencias.
@@ -10,13 +10,12 @@ Estado de la 0.8.2
 • El recuento usa Chapter.PlainText y excluye marcas editoriales. La lectura se estima a 210 palabras/min. ManuscriptSession registra diferencias netas por fecha local al guardar. Las copias empiezan sin historial. La vista muestra siete días, metas y secciones. No mide tiempo activo, campos estructurados ni código LaTeX.
 • Posibles ampliaciones del organizador incluyen recursos de texto, plantillas y paletas compartidas, y atajos [[Título]] con resolución de ambigüedades. Preservar las marcas editoriales existentes.
 
-0.9.0 · Universo
-1. Modelo de mundo asociado a una o varias obras. Reutilizar WorkLink, Node, Glossary, RelatedIds y los recursos de media. Definir IDs persistentes y vínculos tipados con dirección y descripción. Conservar enlaces rotos para poder repararlos.
-2. Lienzo infinito con desplazamiento, zoom, selección múltiple, notas, imágenes, grupos y conexiones para mapas mentales. Guardar posición y escala. Renderizar solo el área visible y probar con cientos de tarjetas.
-3. Construcción de mundos con lugares, personajes, culturas, organizaciones y acontecimientos. Abrir la ficha original desde cualquier vista. Árboles genealógicos con progenitores, parejas y descendencia, detección de ciclos de ascendencia y familias múltiples.
-4. Líneas temporales con intervalos, fechas parciales, orden narrativo y filtros por obra o personaje. Mapas de relaciones con etiquetas, dirección y filtros. Todas las vistas deben reflejar el mismo cambio sin duplicar fichas.
-5. Versiones de obra con instantáneas manuales y automáticas, borradores, comparación por sección y restauración como copia. Conservar imágenes referenciadas. Separar las instantáneas de la revisión de concurrencia de Shelf.Save.
-Validar desde una biblioteca de la 0.8.2. Renombrar y reordenar secciones, guardar y reabrir un mundo, comparar versiones y restaurar sin perder el original.
+Estado de la 0.9.0 · Universo
+• Nimbo.Core/Universe.cs define universos, tarjetas y relaciones. Cada universo tiene su propia revisión SQLite y puede reunir varias obras. Los vínculos usan WorkLink. El origen se puede reparar editando la tarjeta. Las aristas de Glosario y Organizar se calculan al abrir la vista y se editan en su origen.
+• UniverseView.cs y WorldBoard.cs incluyen desplazamiento, zoom, grupos, selección múltiple, recursos, documentos, mapa filtrable, genealogía con validación de ascendencia y cronología con fechas parciales, intervalos y orden narrativo. Las posiciones de Familia se calculan por generación. El lienzo guarda su posición y escala.
+• History.cs y Shelf.cs conservan versiones de obra en snapshots. Un disparador SQLite captura el contenido previo a un cambio como máximo cada 15 minutos, hasta 30 capturas automáticas. Los borradores manuales permanecen. La restauración crea una obra nueva. Es una protección local, no sustituye el respaldo de la base completa y media. Los universos compartidos quedan fuera de la restauración individual.
+• EditionsView.cs compara secciones lado a lado y ofrece el centro de publicación con revisión de imágenes, ajustes, vista previa, PDF, glosario de novela y LaTeX. El menú del manuscrito mantiene la edición completa. La paleta de barra al inicio de línea abre Recursos, Universo, enlaces de Organizar, historial y publicación.
+• Pruebas en Nimbo.Checks y EditorialView cubren un universo de 502 tarjetas, concurrencia, fechas, relaciones, restauración y vistas. Para la próxima entrega probar recuperación de universos, limpieza de medios respetando todas las instantáneas y migración con datos de la 0.9.0. Valorar comparación visual de cambios de formato y resaltado por palabra.
 
 1.0.0 · Primera edición
 1. Consolidar editor, lectura, revista, novela, documentos y Universo. Revisar teclado, contraste, escalado, textos largos y coherencia entre vista y PDF. Medir arranque, memoria y latencia de edición con bibliotecas grandes.

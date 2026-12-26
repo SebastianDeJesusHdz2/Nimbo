@@ -39,6 +39,9 @@ public sealed partial class Studio
             if(current.IsNovel)nav.Children.Add(Link("Glosario",()=>Glossary(null)));
             nav.Children.Add(Link("Ficha",Details));
             nav.Children.Add(Link("Organizar",()=>Run(Overview)));
+            nav.Children.Add(Link("Universo",()=>Run(()=>UniversePage())));
+            nav.Children.Add(Link("Historial",()=>Run(Editions)));
+            nav.Children.Add(Link("Publicar",()=>Run(Publication)));
         }
         var prefs=Link("Preferencias",Preferences);DockPanel.SetDock(prefs,Dock.Bottom);dock.Children.Add(prefs);
         dock.Children.Add(new ScrollViewer{Content=nav});
@@ -51,6 +54,9 @@ public sealed partial class Studio
             "Manuscrito"=>"M4 20 L5 15 L17 3 L21 7 L9 19 Z M6 15 L10 18 M15 5 L19 9",
             "Lectura"=>"M12 6 Q7 3 2 5 L2 19 Q7 17 12 20 Q17 17 22 19 L22 5 Q17 3 12 6 L12 20",
             "Glosario"=>"M3 4 H17 V19 H3 Z M7 4 V19 M17 8 H21 V22 H7 V19 M10 9 H14 M10 12 H14",
+            "Universo"=>"M4 6 H9 V11 H4 Z M15 14 H20 V19 H15 Z M9 9 L15 16 M15 4 H20 V9 H15 Z M9 7 H15",
+            "Historial"=>"M3 11 A9 9 0 1 1 5 18 M3 5 V11 H9 M12 7 V12 L16 15",
+            "Publicar"=>"M4 14 V20 H20 V14 M12 16 V3 M6 9 L12 3 L18 9",
             "Organizar"=>"M4 18 V12 H7 V18 Z M10 18 V5 H13 V18 Z M16 18 V9 H19 V18 Z",
             "Ficha"=>"M4 5 H20 V19 H4 Z M8 10 H11 M8 14 H16",
             _=>"M3 6 H12 M16 6 H21 M3 12 H6 M10 12 H21 M3 18 H14 M18 18 H21 M12 3 V9 H16 V3 Z M6 9 V15 H10 V9 Z M14 15 V21 H18 V15 Z"

@@ -20,7 +20,7 @@ public sealed partial class Studio
 
     async Task ShowCommands(bool insertOnly = false)
     {
-        var items = new List<Command>(editingCommands);
+        var items = editingCommands.Where(c=>insertOnly || c.Category!="Planificar").ToList();
         if (!insertOnly)
         {
             items.Add(new("Biblioteca","Ir a",Library));
@@ -28,6 +28,9 @@ public sealed partial class Studio
             items.Add(new("Preferencias","Ir a",Preferences));
             if (current is {} work)
             {
+                items.Add(new("Universo","Ir a",()=>UniversePage()));
+                items.Add(new("Historial de versiones","Obra",Editions));
+                items.Add(new("Centro de publicación","Publicar",Publication));
                 items.Add(new("Organizar · enlaces, metas y estadísticas","Ir a",Overview));
                 items.Add(new("Manuscrito","Ir a",Editor));
                 items.Add(new("Ficha de la obra","Ir a",Details));

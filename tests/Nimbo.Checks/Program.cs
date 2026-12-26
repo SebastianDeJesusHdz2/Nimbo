@@ -48,6 +48,37 @@ try
         catalog.Describe(key,"Costa","Mar, Mar");
         Check(catalog.AddImage(sampleFile)==key && catalog.Images().Single()==new MediaItem(key,"Costa","Mar"),"reutilización de recursos");
     }
+    {
+        var storage = new Shelf(Path.Combine(root,"universos"));
+        var book90=new Work {Title="Mar",Chapters=[new(){PlainText="Ayer",Images=["costa.jpg"]}]};
+        storage.Save(book90,0);
+        storage.Checkpoint(book90.Id,1,"Original");
+        book90.Chapters[0].PlainText="Hoy";
+        storage.Save(book90,1);storage.Save(book90,2);
+        var history=storage.History(book90.Id);
+        Check(history.Count==2 && history[0].Label=="" && history[1].Label=="Original","versiones separadas");
+        var restored=storage.RestoreCopy(book90.Id,history[0].Id);
+        Check(restored.Id!=book90.Id && restored.Chapters[0].PlainText=="Ayer" && restored.Chapters[0].Images.Single()=="costa.jpg"
+            && storage.Open(book90.Id).Work.Chapters[0].PlainText=="Hoy","restaurar sin sobrescribir");
+        var universe=new Universe {Name="Archipiélago",Works=[book90.Id,restored.Id],Zoom=.7,X=-250};
+        for(int j=0;j<500;j++) universe.Cards.Add(new WorldCard {Id=j.ToString(),Title="Tarjeta "+j,X=j*250});
+        universe.Connect(new("0","1","Progenitor",""));
+        universe.Connect(new("1","2","Progenitor",""));
+        universe.Connect(new("0","2","Pareja",""));
+        try {universe.Connect(new("2","0","Progenitor",""));throw new Exception("ciclo admitido");}catch(InvalidDataException){}
+        universe.Cards.Add(new WorldCard {Id="a",Kind="Acontecimiento",Start="2026",Order=1,Source=new(book90.Id)});
+        universe.Cards.Add(new WorldCard {Id="b",Kind="Acontecimiento",Start="2019-02",Order=2});
+        universe.Connect(new("1","a","Participa en",""));
+        storage.SaveWorld(universe,0);
+        var reopened=new Shelf(storage.Root).Worlds(restored.Id).Single();
+        Check(reopened.World.Cards.Count==502 && reopened.World.Zoom==.7 && reopened.World.X==-250 &&
+            reopened.World.Ancestors("2").SetEquals(["0","1"]),"universo compartido persistente");
+        Check(reopened.World.Timeline(null,null,false).First().Id=="b" &&
+            reopened.World.Timeline(null,null,true).First().Id=="a" &&
+            reopened.World.Timeline(book90.Id,"1",true).Single().Id=="a","orden y filtros de acontecimientos");
+        storage.SaveWorld(universe,1);
+        try {storage.SaveWorld(reopened.World,reopened.Revision);throw new Exception("conflicto omitido");}catch(IOException){}
+    }
     var profile=Path.Combine(root,"perfil");
     var previousShelf=new Shelf(Path.Combine(profile,"Nimbo"));
     var proof=Format.All[0].Create("Obra anterior");previousShelf.Save(proof,0);

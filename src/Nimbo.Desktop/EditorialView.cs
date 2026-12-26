@@ -43,6 +43,30 @@ public sealed partial class Studio
         town.Background="Puerto de canales estrechos al pie de los invernaderos.";botanist.Age="32 años";botanist.Pinned=true;
         novel.Glossary.AddRange([town,botanist,new Node{Name="Casa de cristal",NodeKind="Lugar",ParentId=town.Id,Background="Invernadero orientado al este."}]);Open(novel,shelf.Save(novel,0));Layout();
         if(!Visible("Índice del manuscrito") || Icon==null || !masthead.GetVisualDescendants().OfType<Button>().Any(b => b.Name == "NavGlosario"))return Fail();
+        var sampleWorld=new Universe {Name="Puerto de Lumbre",Works=[novel.Id,test.Id],Cards=[
+            new(){Id="a",Title="Inés",Kind="Personaje",Source=new(novel.Id,"",botanist.Id),X=60,Y=60},
+            new(){Id="b",Title="El faro",Kind="Lugar",X=460,Y=60},
+            new(){Id="c",Title="Última carta",Kind="Acontecimiento",Start="1924-05",X=260,Y=300},
+            new(){Id="d",Title="Ángela",Kind="Personaje",X=65,Y=510}]};
+        sampleWorld.Connect(new("a","b","Viaja a",""));
+        sampleWorld.Connect(new("a","c","Participa en",""));
+        sampleWorld.Connect(new("d","a","Progenitor",""));
+        shelf.SaveWorld(sampleWorld,0);
+        foreach(var mode in new[]{"Lienzo","Relaciones","Familia","Cronología"})
+        {
+            UniversePage(sampleWorld.Id,mode);Layout();Capture(mode);
+            if(mode!="Cronología" && !page.GetVisualDescendants().OfType<WorldBoard>().Any())return Fail();
+        }
+        shelf.Checkpoint(novel.Id,session.Revision,"Primera edición");
+        novel.Chapters[0].PlainText+="\nLa puerta se abrió.";
+        Changed();Editions();Layout();
+        var comparison=page.GetVisualDescendants().OfType<Expander>().FirstOrDefault();
+        if(comparison==null)return Fail();
+        comparison.IsExpanded=true;Layout();Capture("Historial");
+        novel.Chapters[0].PlainText=novel.Chapters[0].PlainText.Split("\nLa puerta se abrió.")[0];
+        Changed();
+        if(!Visible("Versiones de la obra"))return Fail();
+        Publication();Layout();Capture("Publicación");
         Overview();Layout();Capture("Organizar");
         if (!Visible("Etiquetas separadas por comas") || !Visible("Meta de la obra")) return Fail();
         Follow(new(test.Id,test.Chapters[0].Id));Layout();

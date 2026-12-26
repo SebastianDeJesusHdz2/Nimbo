@@ -21,6 +21,8 @@ public sealed partial class Studio
         var work=current!;masthead.IsVisible=!work.FocusWriting;var root=new DockPanel();var top=new WrapPanel{Margin=new Thickness(0,2,0,5)};
         var header=new DockPanel{Margin=new Thickness(0,0,0,12)};
         var menu=new MenuFlyout();
+        menu.Items.Add(MenuAction("Centro de publicación",()=>Run(Publication)));
+        menu.Items.Add(MenuAction("Historial de versiones",()=>Run(Editions)));
         menu.Items.Add(MenuAction("Ajustes de impresión y fuente LaTeX",()=>Details(true)));
         menu.Items.Add(MenuAction("Vista previa de impresión",async()=>await Preview()));
         menu.Items.Add(MenuAction("Exportar PDF…",async()=>await Export(true)));
@@ -672,6 +674,11 @@ public sealed partial class Studio
             }
             bar.Children.Add(new Button{Content="Insertar  ▾",Flyout=insert,Background=Brushes.Transparent,BorderThickness=new Thickness(0)});
             AddWritingTools(work,c,draft,bar,insert,Insert,InsertPictures);
+            editingCommands.Add(new("Recursos · reutilizar imagen","Insertar",async()=>await Guard(()=>ShowResources(key=>PlacePictures([key],false)))));
+            editingCommands.Add(new("Universo","Planificar",()=>UniversePage()));
+            editingCommands.Add(new("Enlazar documentos","Organizar",Overview));
+            editingCommands.Add(new("Centro de publicación","Planificar",Publication));
+            editingCommands.Add(new("Historial de versiones","Planificar",Editions));
             var pictures=new MenuFlyout();
             pictures.Items.Add(MenuAction(work.Type=="Presentación"?"Añadir a la diapositiva…":"Insertar donde escribo…",async()=>await Guard(()=>InsertPictures(false))));
             if(work.Type!="Presentación")pictures.Items.Add(MenuAction("Insertar varias en una fila…",async()=>await Guard(()=>InsertPictures(true))));
