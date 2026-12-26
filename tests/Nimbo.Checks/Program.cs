@@ -44,6 +44,15 @@ try
         var output = Path.Combine(root, "source.zip"); await Publisher.Export(work, shelf.Media, output, false);
         using (var zip = ZipFile.OpenRead(output)) { using var reader = new StreamReader(zip.GetEntry("obra.tex")!.Open()); Check(reader.ReadToEnd().Contains(@"50\%"), "escape"); }
     }
+    var oldBook=JsonSerializer.Deserialize<Work>("{}")!;
+    Check(CoverLayout.For(oldBook,true)=="Cabecera" && CoverLayout.For(oldBook,false)=="Al pie","posición compatible de las cubiertas");
+    var jacket=Format.All.Single(f=>f.Name=="Novela").Create("Los muelles");
+    jacket.CoverStyle="Marco áureo";
+    jacket.Description="Sinopsis con 50% de niebla & sal.";
+    jacket.BackCoverStyle="Centrada";
+    shelf.Save(jacket,0);
+    var storedJacket=shelf.Open(jacket.Id).Work;
+    Check(storedJacket.CoverStyle=="Marco áureo" && storedJacket.BackCoverStyle=="Centrada","cubiertas independientes");
     var magazine=Format.All.Single(f=>f.Name=="Revista");
     var issue=EditorialTemplate.For(magazine)[0].Create(magazine,"La orilla");
     var feature=issue.Chapters.Single(s=>s.Title=="Reportaje");
@@ -166,6 +175,14 @@ try
         foreach(var frame in new[]{"Filete","Doble filete","Esquinas"}){
             cover.FrameStyle=frame;await Publisher.Export(cover,shelf.Media,Path.Combine(output,frame+".pdf"),true,false,Environment.GetEnvironmentVariable("NIMBO_XELATEX"));
         }
+        cover.FrameStyle="Sin marco";
+        foreach(var mode in CoverLayout.BackStyles){
+            cover.BackCoverStyle=mode;
+            await Publisher.Export(cover,shelf.Media,Path.Combine(output,"Reverso "+mode+".pdf"),true,false,Environment.GetEnvironmentVariable("NIMBO_XELATEX"));
+        }
+        cover.BackCoverStyle="Centrada";
+        cover.Description=string.Concat(Enumerable.Repeat("El barco cruzó un mar de niebla y sal. ",38))+"Último faro.";
+        await Publisher.Export(cover,shelf.Media,Path.Combine(output,"Reverso extenso.pdf"),true,false,Environment.GetEnvironmentVariable("NIMBO_XELATEX"));
         var custom=Path.Combine(root,"prueba.sty");File.WriteAllText(custom,@"\ProvidesPackage{prueba}\newcommand{\resultado}{Diapositiva personalizada}");
         cover.UseTexSource=true;cover.TexSource=@"\documentclass{beamer}\usepackage{prueba}\begin{document}\begin{frame}\resultado\end{frame}\end{document}";
         cover.TexResources["prueba.sty"]=shelf.AddAsset(custom);

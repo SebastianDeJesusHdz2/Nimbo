@@ -23,6 +23,10 @@ public sealed partial class Studio
             }
         }
         if(work.IsNovel){
+            Choice(panel,"Posición de la sinopsis en la contraportada",CoverLayout.BackStyles,CoverLayout.For(work,true),v=>{ work.BackCoverStyle=v; Changed(); });
+            var include=new CheckBox{Content="Incluir contraportada en Lectura y PDF",IsChecked=work.Publication.BackCover};
+            include.IsCheckedChanged+=(_,_)=>{ work.Publication.BackCover=include.IsChecked==true; Changed(); };
+            panel.Children.Add(include);
             var back=Row();panel.Children.Add(back);
             var preview=new ContentControl();panel.Children.Add(preview);
             void ShowBack(){preview.Content=work.BackImage==""?null:Thumbnail(Path.Combine(shelf.Media,Path.GetFileName(work.BackImage)),300,110);}

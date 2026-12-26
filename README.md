@@ -39,6 +39,10 @@ En la biblioteca puedes elegir Portadas, Catálogo o Lista. **Preferencias** per
 
 ![Editor de revistas con selector visual de diseños y vista previa](docs/capturas/revista.jpg)
 
+### Cubiertas de novela
+
+Abre **Manuscrito → Portada y contraportada · posición e imágenes**. Ajusta el título y la sinopsis con los dos selectores independientes. **Solo imagen** oculta la sinopsis sin borrarla. Para retirar la última hoja de Lectura y del PDF, desactiva **Incluir contraportada** en **Ficha → Impresión**. Si el texto es muy largo, revisa la legibilidad en la vista previa de impresión.
+
 ## Primera sesión
 
 Elige un formato en la biblioteca, escribe un título y pulsa **Crear obra**. A la izquierda se selecciona la sección o el capítulo. Nimbo guarda después de una pausa al escribir. **Ctrl+S** guarda inmediatamente. Desde **Obra** puedes editar título, autor, portada y descripción. Desde **Glosario** puedes crear fichas, asignar una ficha base y añadir campos heredables.
@@ -93,6 +97,7 @@ Resumen de las versiones etiquetadas y de las alfas documentadas en [el plan](do
 
 | Versión | Cambios principales |
 | --- | --- |
+| 0.8.1 | Contraportada independiente, ajuste de sinopsis y caché según la calidad gráfica. |
 | 0.8.0 | Horizonte · Mesa de revista, comandos, 23 bloques, tablas por celdas, cuatro temas nuevos y biblioteca con caché de miniaturas. |
 | 0.7.3 | TeX Live integrado para exportar sin conexión y revistas con nuevos formatos, tres columnas y aperturas ilustradas. |
 | 0.7.2 | Ajuste de las fichas de bolsillo ilustradas para evitar líneas huérfanas. |

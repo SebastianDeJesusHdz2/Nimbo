@@ -26,6 +26,7 @@ public class Work : Extensible
     public string Id { get; set; } = Guid.NewGuid().ToString(); public string Title { get; set; } = "Sin título"; public string Type { get; set; } = "Historia";
     public string Author { get; set; } = ""; public string Subtitle { get; set; } = ""; public string Description { get; set; } = ""; public string CollectionId { get; set; } = "";
     public string CoverLettering { get; set; } = "Automática";
+    public string BackCoverStyle { get; set; } = "Cabecera";
     public string BackImage { get; set; } = "";
     public string CoverStyle { get; set; } = "Por formato";
     public string DocumentStyle { get; set; } = "";

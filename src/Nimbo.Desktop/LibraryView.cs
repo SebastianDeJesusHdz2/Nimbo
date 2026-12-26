@@ -27,6 +27,7 @@ public sealed partial class Studio
         session.Close();chapter=null;Navigate("Biblioteca");
         var entries=shelf.List();
         var quality=ReadPref("calidad","Equilibrado");
+        SetBitmapBudget(quality);
         int batch=quality=="Ahorro"?12:quality=="Calidad"?48:24;
         int limit=batch;
         var layout=new DockPanel();

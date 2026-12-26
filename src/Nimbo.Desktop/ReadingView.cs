@@ -1526,15 +1526,11 @@ public sealed partial class Studio
         var coverCanvas = new Canvas { Width = W, Height = H, ClipToBounds = true, Background = Brush.Parse(clothHex) };
         var imageKey = backCover ? (work.BackImage != "" ? work.BackImage : work.CoverImage) : work.CoverImage;
 
+        // Ambas capas comparten la misma decodificación, incluso si la caché está llena.
+        var bmp = imageKey=="" ? null : GetCachedBitmap(System.IO.Path.Combine(shelf.Media,System.IO.Path.GetFileName(imageKey)),decodeWidth);
+        bmp ??= Observatorio.Value;
         Control BuildArtLayer(double blurRadius)
         {
-            Bitmap? bmp = null;
-            if (imageKey != "")
-            {
-                var path = System.IO.Path.Combine(shelf.Media, System.IO.Path.GetFileName(imageKey));
-                bmp = GetCachedBitmap(path, decodeWidth);
-            }
-            bmp ??= Observatorio.Value;
             var layerGrid = new Grid { Width = W, Height = H, ClipToBounds = true };
             var pic = new Image
             {
@@ -1563,17 +1559,17 @@ public sealed partial class Studio
         Canvas.SetTop(sharpBg, 0);
         coverCanvas.Children.Add(sharpBg);
 
-        var coverMode = work.CoverStyle switch
-        {
-            "Centrada" or "Cartela central difuminada" => "Centrada",
-            "Cabecera" or "Franja superior de autor" => "Cabecera",
-            "Marco áureo" or "Marco áureo con velo" => "Marco áureo",
-            "Banda completa" or "Banda diagonal moderna" or "Banda completa translúcida" => "Banda completa",
-            "Tejuelo clásico" or "Tejuelo clásico translúcido" => "Tejuelo clásico",
-            _ => "Al pie"
-        };
+        var coverMode = CoverLayout.For(work, backCover);
 
-        if (!backCover && coverMode == "Marco áureo")
+        Border SheetFrame() => new()
+        {
+            Width=W, Height=H, Child=coverCanvas, BorderBrush=Edge, BorderThickness=new Thickness(1),
+            CornerRadius=new CornerRadius(3), ClipToBounds=true, BoxShadow=BoxShadows.Parse("0 14 32 #38000000"),
+            HorizontalAlignment=HorizontalAlignment.Center
+        };
+        if (coverMode=="Solo imagen" || (backCover && string.IsNullOrWhiteSpace(work.Description))) return SheetFrame();
+
+        if (coverMode == "Marco áureo")
         {
             var outerFrame = new Border
             {
@@ -1588,24 +1584,22 @@ public sealed partial class Studio
             coverCanvas.Children.Add(outerFrame);
         }
 
-        bool fullBand = !backCover && coverMode == "Banda completa";
-        double plateW = fullBand ? W : 434;
+        bool fullBand = coverMode == "Banda completa";
+        double plateW = fullBand ? W : backCover && coverMode=="Tejuelo clásico" ? 352 : 434;
         double plateH = backCover
-            ? 224
+            ? Math.Clamp(224 + Math.Max(0,work.Description.Length-340)*.29,224,H-126)
             : (work.ShowCoverSubtitle && work.Subtitle != "" ? 220 : 184);
         double plateX = fullBand ? 0 : (W - plateW) / 2;
-        double plateY = backCover
-            ? 52
-            : coverMode switch
-            {
-                "Centrada" => (H - plateH) / 2,
-                "Cabecera" => 52,
-                _ => H - plateH - 66
-            };
+        double plateY = coverMode switch
+        {
+            "Centrada" => (H - plateH) / 2,
+            "Cabecera" => 52,
+            _ => H - plateH - 66
+        };
 
         var plateRoot = new Grid { Width = plateW, Height = plateH, ClipToBounds = true };
         var blurSliceCanvas = new Canvas { Width = plateW, Height = plateH, ClipToBounds = true };
-        var blurredArt = BuildArtLayer(18);
+        var blurredArt = BuildArtLayer(decodeWidth<=420?8:18);
         Canvas.SetLeft(blurredArt, -plateX);
         Canvas.SetTop(blurredArt, -plateY);
         blurSliceCanvas.Children.Add(blurredArt);
@@ -1645,20 +1639,15 @@ public sealed partial class Studio
                 TextAlignment = TextAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Center
             });
-            var synText = work.Description.Trim() != ""
-                ? work.Description.Trim()
-                : "Escribe la sinopsis de tu novela en Ficha → Sinopsis de contraportada para mostrarla aquí.";
-            textStack.Children.Add(new TextBlock
+            var synopsis=new TextBlock
             {
-                Text = synText,
-                FontFamily = new FontFamily("Georgia, Liberation Serif, serif"),
-                FontSize = synText.Length > 340 ? 12.5 : 14,
-                LineHeight = synText.Length > 340 ? 18 : 20,
-                Foreground = Brush.Parse("#FAF6EE"),
-                TextWrapping = TextWrapping.Wrap,
-                TextAlignment = TextAlignment.Center,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                MaxHeight = 156
+                Text=work.Description.Trim(),Width=plateW-60,
+                FontFamily=HeadlineSerif,FontSize=14,LineHeight=20,
+                Foreground=Brush.Parse("#FAF6EE"),TextWrapping=TextWrapping.Wrap,
+                TextAlignment=TextAlignment.Center
+            };
+            textStack.Children.Add(new Viewbox {
+                Child=synopsis, MaxHeight=plateH-68, Stretch=Stretch.Uniform, StretchDirection=StretchDirection.DownOnly
             });
         }
         else
@@ -1740,18 +1729,7 @@ public sealed partial class Studio
         Canvas.SetTop(plateBorder, plateY);
         coverCanvas.Children.Add(plateBorder);
 
-        return new Border
-        {
-            Width = W,
-            Height = H,
-            Child = coverCanvas,
-            BorderBrush = Edge,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(3),
-            ClipToBounds = true,
-            BoxShadow = BoxShadows.Parse("0 14 32 #38000000"),
-            HorizontalAlignment = HorizontalAlignment.Center
-        };
+        return SheetFrame();
     }
 
     internal Border BuildDocumentCoverCanvas(Work work, int decodeWidth = 720, Action<Chapter>? onSelectChapter = null)
@@ -2713,7 +2691,7 @@ public sealed partial class Studio
             }
         }
 
-        if (isNovel && work.Publication.BackCover)
+        if (isNovel && work.Publication.BackCover && (work.Description!="" || work.BackImage!="" || work.CoverImage!=""))
         {
             pages.Add(new DocumentPageItem(pages.Count + 1, "Contraportada", null, () => BuildNovelCoverCanvas(work, true, decodeWidth)));
         }
@@ -3019,7 +2997,7 @@ public sealed partial class Studio
         return block;
     }
 
-    void ReadSection(Chapter? selected)
+    void ReadSection(Chapter? selected, bool openBack=false)
     {
         Navigate("Lectura");
         var work = current!;
@@ -3030,8 +3008,9 @@ public sealed partial class Studio
             return;
         }
         var pages = BuildDocumentPages(work, 760);
-        int startIndex = 0;
-        if (selected != null)
+        bool hasBack=openBack && pages.LastOrDefault()?.Label=="Contraportada";
+        int startIndex = hasBack ? pages.Count-1 : 0;
+        if (selected != null && !hasBack)
         {
             int found = pages.FindIndex(p => p.Section == selected);
             if (found >= 0) startIndex = found;

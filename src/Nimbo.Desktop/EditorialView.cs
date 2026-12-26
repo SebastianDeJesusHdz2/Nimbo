@@ -32,6 +32,7 @@ public sealed partial class Studio
         Details(); Layout(); if (!Visible("Datos profesionales")) return Fail();
         ReadSection(chapter); Layout(); if (!Visible("CV de prueba")) return Fail();
         var novel=Format.All.First(f=>f.Name=="Novela").Create("Los jardines de invierno");
+        novel.Description="La última carta llegó al puerto la noche en que desapareció el faro.";
         novel.Chapters[0].Title="La casa de cristal";
         novel.Chapters[0].PlainText="A las seis, la escarcha había borrado el nombre de todas las calles. Inés reconoció la suya por el único balcón donde aún quedaban geranios.";
         var town=new Node{Name="Puerto de Lumbre",NodeKind="Lugar"};
@@ -44,6 +45,21 @@ public sealed partial class Studio
         if(!Visible("Índice del manuscrito") || Icon==null || !masthead.GetVisualDescendants().OfType<Button>().Any(b => b.Name == "NavGlosario"))return Fail();
         var tools=page.GetVisualDescendants().OfType<StackPanel>().Single(v=>v.Name=="HerramientasDeEscritura");
         if(tools.GetVisualAncestors().OfType<ScrollViewer>().Any())return Fail();Capture("Manuscrito");
+        var covers=page.GetVisualDescendants().OfType<Expander>().Single(v=>v.Name=="CubiertasNovela");
+        covers.IsExpanded=true;Layout();
+        var backStyle=covers.GetVisualDescendants().OfType<ComboBox>().Single(v=>v.Name=="BackCoverStyle");
+        var frontStyle=novel.CoverStyle;
+        double previousY=-1;
+        foreach(var mode in new[]{"Cabecera","Centrada","Al pie"}){
+            backStyle.SelectedItem=mode;Layout();
+            var canvas=(Canvas)BuildNovelCoverCanvas(novel,true).Child!;
+            var position=Canvas.GetTop(canvas.Children.Last());
+            if(position<=previousY || novel.CoverStyle!=frontStyle || mode!=novel.BackCoverStyle)return Fail();
+            previousY=position;
+        }
+        if(!TrySave() || shelf.List().Single(e=>e.Id==novel.Id).BackCoverStyle!="Al pie")return Fail();
+        Capture("Contraportada-novela");
+        covers.IsExpanded=false;Layout();
         static TextBox? NoteIn(Control root)=>root.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(b=>Avalonia.Automation.AutomationProperties.GetName(b)=="Notas de la sección");
         TextBox? OpenPocket(out Flyout? popup){
             popup=null;
@@ -263,7 +279,7 @@ public sealed partial class Studio
         Choice(panel, "Interlineado del editor", ["Compacto","Normal","Amplio"], ReadPref("interlineado","Normal"), v=>Run(()=>File.WriteAllText(Config("interlineado"),v)));
         Choice(panel, "Espaciado entre letras", ["Normal","Abierto","Muy abierto"], ReadPref("espaciado","Normal"), v=>Run(()=>File.WriteAllText(Config("espaciado"),v)));
         Choice(panel, "Madera de los estantes", ["Según paleta","Nogal","Abedul","Ébano"], ReadPref("material","Según paleta"), v=>Run(()=>File.WriteAllText(Config("material"),v)));
-        Choice(panel, "Calidad gráfica", ["Ahorro","Equilibrado","Calidad"], ReadPref("calidad","Equilibrado"), v=>Run(()=>File.WriteAllText(Config("calidad"),v)));
+        Choice(panel, "Calidad gráfica", ["Ahorro","Equilibrado","Calidad"], ReadPref("calidad","Equilibrado"), v=>Run(()=>{File.WriteAllText(Config("calidad"),v); SetBitmapBudget(v);}));
         Choice(panel, "Ancho de escritura", ["Estrecho", "Medio", "Amplio"], ReadPref("ancho", "Medio"), v => Run(() => File.WriteAllText(Config("ancho"), v)));
     }
     void PrintSettings(StackPanel panel, Work work)

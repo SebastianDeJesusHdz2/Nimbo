@@ -80,7 +80,26 @@ public sealed partial class Studio
     static readonly Dictionary<(string Path, int Width, long Ticks), Bitmap> DecodedBitmaps = [];
     static readonly LinkedList<(string Path, int Width, long Ticks)> DecodedOrder = new();
     const int MaxCachedBitmaps = 64;
-    const long MaxBitmapBytes = 96L * 1024 * 1024;
+    static long maxBitmapBytes = 96L * 1024 * 1024;
+
+    static void SetBitmapBudget(string quality)
+    {
+        lock(BitmapCacheLock){
+            maxBitmapBytes = (quality switch { "Ahorro"=>48L, "Calidad"=>144L, _=>96L }) * 1024 * 1024;
+            TrimBitmaps();
+        }
+    }
+
+    static void TrimBitmaps()
+    {
+        while(DecodedOrder.Count>MaxCachedBitmaps || bitmapBytes>maxBitmapBytes){
+            var oldest=DecodedOrder.First!.Value;
+            DecodedOrder.RemoveFirst();
+            // Las vistas que aún muestran una imagen conservan su propia referencia.
+            bitmapBytes-=SizeOf(DecodedBitmaps[oldest]);
+            DecodedBitmaps.Remove(oldest);
+        }
+    }
     static long bitmapBytes;
     static long SizeOf(Bitmap bitmap) => 4L * bitmap.PixelSize.Width * bitmap.PixelSize.Height;
 
@@ -96,7 +115,7 @@ public sealed partial class Studio
         var dest=Path.Combine(folder,key+".png");
         if(File.Exists(dest)){
             try { using var input=File.OpenRead(dest); return new Bitmap(input); }
-            catch(Exception e) when(e is IOException or ArgumentException or NotSupportedException) { }
+            catch(Exception e) when(e is IOException or ArgumentException or NotSupportedException or UnauthorizedAccessException or InvalidOperationException) { }
         }
         var image=Decode();
         var tmp=dest+"."+Guid.NewGuid().ToString("N");
@@ -139,14 +158,7 @@ public sealed partial class Studio
                 DecodedBitmaps[key] = decoded;
                 DecodedOrder.AddLast(key);
                 bitmapBytes+=SizeOf(decoded);
-                while (DecodedOrder.Count > MaxCachedBitmaps || bitmapBytes > MaxBitmapBytes)
-                {
-                    var oldest = DecodedOrder.First!.Value;
-                    DecodedOrder.RemoveFirst();
-                    // Los controles visibles pueden conservar referencias al salir de la caché.
-                    bitmapBytes-=SizeOf(DecodedBitmaps[oldest]);
-                    DecodedBitmaps.Remove(oldest);
-                }
+                TrimBitmaps();
                 return decoded;
             }
         }

@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using System.Globalization;
 using Nimbo.Storage;
+using Nimbo.Core;
 
 namespace Nimbo.Desktop;
 
@@ -14,7 +15,8 @@ internal sealed class BookCover : Control
     readonly Entry entry;
     readonly Action open;
     readonly string media;
-    Bitmap? art;
+    Bitmap? art, reverse;
+    bool reverseLoaded;
     readonly EditionPalette palette;
     const double Rest = .21;
     double angle = Rest, initialAngle;
@@ -33,7 +35,7 @@ internal sealed class BookCover : Control
             catch (ArgumentException) { }
             InvalidateVisual();
         };
-        DetachedFromVisualTree += (_, _) => { art = null; };
+        DetachedFromVisualTree += (_, _) => { art = reverse = null; reverseLoaded=false; };
         Avalonia.Automation.AutomationProperties.SetName(this, entry.Title);
         ToolTip.SetTip(this, entry.Title + " · Clic para abrir. Arrastra o usa las flechas para girar. Fin muestra la contraportada.");
     }
@@ -270,9 +272,11 @@ internal sealed class BookCover : Control
         return (fitted, fitted.BuildGeometry(box.TopLeft));
     }
 
-    void DrawSynopsis(DrawingContext dc, Rect box, StampStyle style)
+    void DrawSynopsis(DrawingContext dc, Rect box, StampStyle style, double anchor)
     {
         if (blurb == null) (blurb, blurbGeometry) = FitSynopsis(entry.Description, entry.Title, box);
+        using var translation=dc.PushTransform(Matrix.CreateTranslation(0,Math.Max(0,box.Height-blurb.Height)*anchor));
+        dc.DrawLine(new Pen(style.Ornament,.7),new Point(44,19),new Point(87,19));
         using (dc.PushClip(box))
         {
             if (blurbGeometry != null) DrawStampedGeometry(dc, blurbGeometry, style, false);
@@ -316,14 +320,20 @@ internal sealed class BookCover : Control
             => faces.Add(((depth(x1, z1) + depth(x2, z2)) / 2, () => Face(x1, z1, x2, z2, width, paint)));
         void Jacket(bool front)
         {
-            bool hasPhoto = front && art != null;
+            // Esperar al primer giro evita decodificar todas las contraportadas al abrir la biblioteca.
+            if(!front && !reverseLoaded){
+                reverseLoaded=true;
+                if(entry.BackImage!="") reverse=Studio.GetCachedBitmap(Path.Combine(media,Path.GetFileName(entry.BackImage)),360);
+            }
+            var photo=front?art:reverse??art;
+            bool hasPhoto=photo!=null;
             var style = ResolveStamp(entry.Lettering, color, palette, hasPhoto);
             var ornamentStyle = style with { Face = style.Ornament };
             dc.DrawRectangle(cloth, null, new Rect(0, 0, w, h));
             if (hasPhoto)
             {
-                double scale = Math.Max(w / art!.Size.Width, h / art.Size.Height); var size = new Size(w / scale, h / scale);
-                dc.DrawImage(art, new Rect((art.Size.Width - size.Width) / 2, (art.Size.Height - size.Height) / 2, size.Width, size.Height), new Rect(0, 0, w, h));
+                double scale = Math.Max(w / photo!.Size.Width, h / photo.Size.Height); var size = new Size(w / scale, h / scale);
+                dc.DrawImage(photo, new Rect((photo.Size.Width - size.Width) / 2, (photo.Size.Height - size.Height) / 2, size.Width, size.Height), new Rect(0, 0, w, h));
                 dc.DrawRectangle(JacketShade, null, new Rect(0, 0, w, h));
             }
             else
@@ -358,6 +368,9 @@ internal sealed class BookCover : Control
             }
             else
             {
+                var layout=CoverLayout.Resolve(entry.BackCoverStyle,true);
+                if(layout=="Solo imagen" || string.IsNullOrWhiteSpace(entry.Description))return;
+                if(hasPhoto)dc.DrawRectangle(Brush.Parse("#8910161A"),null,new Rect(0,0,w,h));
                 if (style.Tejuelo)
                 {
                     DrawTejueloReserve(dc, new Rect(7, 6, w - 14, h - 12), color, style.Ornament, false);
@@ -367,8 +380,7 @@ internal sealed class BookCover : Control
                     if (!lightCloth || entry.Lettering == "Marfil") dc.DrawRectangle(Brush.Parse("#4410161A"), null, new Rect(0, 0, w, h));
                     dc.DrawRectangle(null, foil, new Rect(7, 6, w - 14, h - 12));
                 }
-                dc.DrawLine(foil, new Point(44, 21), new Point(w - 44, 21));
-                DrawSynopsis(dc, new Rect(16, 29, w - 32, 113), style);
+                DrawSynopsis(dc,new Rect(16,25,w-32,113),style,CoverLayout.Anchor(layout));
                 DrawWords(dc, entry.Author, new Rect(14, 150, w - 28, 15), 10, style, FontWeight.Normal, true);
             }
         }

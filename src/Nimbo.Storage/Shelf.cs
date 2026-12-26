@@ -23,7 +23,9 @@ public sealed record Entry(
     string SecondSection = "",
     string ThirdSection = "",
     string PrimaryFact = "",
-    string SecondaryFact = "")
+    string SecondaryFact = "",
+    string BackImage = "",
+    string BackCoverStyle = "Cabecera")
 {
     public override string ToString() => Title;
 
@@ -69,7 +71,7 @@ public sealed record Entry(
             ordered.Count > 1 ? ordered[1].Title : "",
             ordered.Count > 2 ? ordered[2].Title : "",
             pFact,
-            sFact);
+            sFact, work.BackImage, work.BackCoverStyle);
     }
 }
 public sealed class Shelf : Nimbo.Application.IWorkRepository
@@ -136,7 +138,9 @@ public sealed class Shelf : Nimbo.Application.IWorkRepository
                 json_extract(content,'$.DocumentFacts."Palabras clave"'),
                 json_extract(content,'$.DocumentFacts.Fecha'),
                 json_extract(content,'$.DocumentFacts.Referencia'),
-                '')
+                ''),
+              coalesce(json_extract(content,'$.BackImage'),''),
+              coalesce(json_extract(content,'$.BackCoverStyle'),'Cabecera')
             FROM works ORDER BY edited DESC,title
             """;
         using var reader = cmd.ExecuteReader(); var items = new List<Entry>();
@@ -160,7 +164,7 @@ public sealed class Shelf : Nimbo.Application.IWorkRepository
                 reader.GetString(14),
                 reader.GetString(15),
                 reader.GetString(16),
-                reader.GetString(17)));
+                reader.GetString(17),reader.GetString(18),reader.GetString(19)));
         }
         return items;
     }

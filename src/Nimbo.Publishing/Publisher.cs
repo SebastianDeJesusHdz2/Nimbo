@@ -1035,29 +1035,25 @@ public static class Publisher
                 else{
                     tex.AppendLine(@"\AddToHookNext{shipout/background}{\put(0,-\paperheight){\textcolor{accent!82!black}{\rule{\paperwidth}{\paperheight}}}}");
                 }
-                var coverMode = work.CoverStyle switch
-                {
-                    "Centrada" or "Cartela central difuminada" => "Centrada",
-                    "Cabecera" or "Franja superior de autor" => "Cabecera",
-                    "Marco áureo" or "Marco áureo con velo" => "Marco áureo",
-                    "Banda completa" or "Banda diagonal moderna" or "Banda completa translúcida" => "Banda completa",
-                    "Tejuelo clásico" or "Tejuelo clásico translúcido" => "Tejuelo clásico",
-                    _ => "Al pie"
-                };
-                if (!back && coverMode == "Marco áureo")
+                var coverMode = CoverLayout.For(work, back);
+                if (coverMode == "Marco áureo")
                 {
                     tex.AppendLine(@"\AddToHookNext{shipout/foreground}{\color{white!75!yellow}\linethickness{.8pt}\put(7mm,-\dimexpr\paperheight-7mm\relax){\framebox(\dimexpr\paperwidth-14mm\relax,\dimexpr\paperheight-14mm\relax){}}}");
                 }
-                bool topPos = back || coverMode == "Cabecera";
-                bool midPos = !back && coverMode == "Centrada";
-                bool fullBand = !back && coverMode == "Banda completa";
+                if(back && (coverMode=="Solo imagen" || string.IsNullOrWhiteSpace(work.Description))){
+                    tex.AppendLine(@"\null\clearpage");
+                    return;
+                }
+                bool topPos = coverMode == "Cabecera";
+                bool midPos = coverMode == "Centrada";
+                bool fullBand = coverMode == "Banda completa";
                 if (!topPos) tex.AppendLine(@"\null\vfill");
-                if (midPos) tex.AppendLine(@"\vspace*{10mm}");
-                var boxWidth = fullBand ? @"\dimexpr\linewidth-12pt\relax" : @"\dimexpr\linewidth-24pt\relax";
+                if (midPos && !back) tex.AppendLine(@"\vspace*{10mm}");
+                var boxWidth = back && coverMode=="Tejuelo clásico" ? @".74\linewidth" : fullBand ? @"\dimexpr\linewidth-12pt\relax" : @"\dimexpr\linewidth-24pt\relax";
                 tex.AppendLine(@"\sbox{\nimbocoverbox}{\parbox{" + boxWidth + @"}{\color{white}\centering\vspace{10pt}");
                 if(back){
                     tex.AppendLine(@"{\footnotesize\bfseries\color{white!80!yellow}SINOPSIS\par}\smallskip");
-                    tex.AppendLine(Paragraphs(work.Description.Length>900?"":work.Description));
+                    tex.AppendLine(InlineParagraphs(work.Description.Trim()));
                 }
                 else{
                     if(novel || work.Type=="Revista") tex.AppendLine(@"{\footnotesize\bfseries\color{white!78!yellow}"+Escape(work.Type.ToUpperInvariant())+@"\par}\smallskip");
@@ -1067,7 +1063,8 @@ public static class Publisher
                     if(work.Author!="")tex.AppendLine(@"\medskip{\large\bfseries "+Escape(work.Author)+@"\par}");
                 }
                 tex.AppendLine(@"\vspace{10pt}}}");
-                tex.AppendLine(@"\noindent\begin{tikzpicture}");
+                if(back)tex.AppendLine(@"\ifdim\dimexpr\ht\nimbocoverbox+\dp\nimbocoverbox\relax>.80\textheight\sbox{\nimbocoverbox}{\resizebox*{!}{.80\textheight}{\usebox{\nimbocoverbox}}}\fi");
+                tex.AppendLine(@"\noindent\makebox[\linewidth][c]{\begin{tikzpicture}");
                 tex.AppendLine(@"\path (0,0) node[inner sep=0pt] (box) {\phantom{\usebox{\nimbocoverbox}}};");
                 for (int b = 6; b >= 1; b--)
                 {
@@ -1079,8 +1076,7 @@ public static class Publisher
                 tex.AppendLine(@"\draw[white!75!yellow,opacity=0.82,line width=0.85pt,rounded corners=4pt] ([xshift=-10pt,yshift=-6pt]box.south west) rectangle ([xshift=10pt,yshift=6pt]box.north east);");
                 tex.AppendLine(@"\draw[white!75!yellow,opacity=0.48,line width=0.45pt,rounded corners=3pt] ([xshift=-7pt,yshift=-3pt]box.south west) rectangle ([xshift=7pt,yshift=3pt]box.north east);");
                 tex.AppendLine(@"\node[inner sep=0pt] at (box.center) {\usebox{\nimbocoverbox}};");
-                tex.AppendLine(@"\end{tikzpicture}\par");
-                if(back && work.Description.Length>900)tex.AppendLine(@"\medskip\noindent "+Paragraphs(work.Description));
+                tex.AppendLine(@"\end{tikzpicture}}\par");
                 if(midPos || topPos)tex.AppendLine(@"\vfill\null");
                 tex.AppendLine(@"\clearpage");
             }

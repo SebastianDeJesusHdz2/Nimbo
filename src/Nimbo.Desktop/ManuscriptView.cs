@@ -232,7 +232,7 @@ public sealed partial class Studio
                 };
                 renderPreviewNow();
                 var novelHeader = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
-                var openReading = QuietAction("Abrir lectura del libro →", () => ReadSection(novelPreviewMode == 1 ? null : c));
+                var openReading = QuietAction("Abrir lectura del libro →", () => ReadSection(novelPreviewMode == 1 ? null : c,novelPreviewMode==2 && work.Publication.BackCover));
                 DockPanel.SetDock(openReading, Dock.Right);
                 novelHeader.Children.Add(openReading);
                 var modeTabs = Row();
@@ -245,24 +245,23 @@ public sealed partial class Studio
                 novelHeader.Children.Add(Kicker("Vista previa de novela"));
 
                 var coverBar = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
-                var coverCombo = new ComboBox
+                void StyleSelector(bool back)
                 {
-                    ItemsSource = EditorialTemplate.NovelCoverStyles,
-                    SelectedItem = EditorialTemplate.NovelCoverStyles.Contains(work.CoverStyle) ? work.CoverStyle : EditorialTemplate.NovelCoverStyles[0],
-                    MinWidth = 190,
-                    Margin = new Thickness(0, 0, 8, 4)
-                };
-                coverCombo.SelectionChanged += (_, _) =>
-                {
-                    if (coverCombo.SelectedItem is string cs && cs != work.CoverStyle)
-                    {
-                        work.CoverStyle = cs;
-                        novelPreviewMode = 1;
-                        Changed();
-                        renderPreviewNow?.Invoke();
-                    }
-                };
-                coverBar.Children.Add(coverCombo);
+                    var group=Column(3);
+                    group.Width=196;
+                    group.Margin=new Thickness(0,0,10,4);
+                    var box=Choice(group,back?"Contraportada · sinopsis":"Portada · título",
+                        back?CoverLayout.BackStyles:EditorialTemplate.NovelCoverStyles,CoverLayout.For(work,back),chosen=>{
+                            if(back)work.BackCoverStyle=chosen;else work.CoverStyle=chosen;
+                            novelPreviewMode=back?2:1;
+                            Changed();
+                            renderPreviewNow?.Invoke();
+                        });
+                    box.Name=back?"BackCoverStyle":"FrontCoverStyle";
+                    coverBar.Children.Add(group);
+                }
+                StyleSelector(false);
+                StyleSelector(true);
                 coverBar.Children.Add(QuietAction("Imagen de portada…", async () => await Guard(async () =>
                 {
                     var path = (await StorageProvider.OpenFilePickerAsync(new() { Title = "Portada PNG o JPEG" })).FirstOrDefault()?.TryGetLocalPath();
@@ -286,7 +285,8 @@ public sealed partial class Studio
                 novelCard.Children.Add(novelPreviewHost);
                 var coverExp = new Expander
                 {
-                    Header = $"Portada y contraportada a hoja completa ({(EditorialTemplate.NovelCoverStyles.Contains(work.CoverStyle) ? work.CoverStyle : EditorialTemplate.NovelCoverStyles[0])})",
+                    Header = "Portada y contraportada · posición e imágenes",
+                    Name = "CubiertasNovela",
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                     Content = coverBar
                 };
