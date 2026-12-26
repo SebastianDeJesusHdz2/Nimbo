@@ -940,6 +940,18 @@ public static class Publisher
             var format=Format.All.FirstOrDefault(f=>f.Name==work.Type);
             var style=EditorialTemplate.Current(format,work).Style;
             var paper=work.Publication.Paper switch {"Bolsillo" when novel=>"paperwidth=110mm,paperheight=175mm","A5"=>"a5paper","Carta"=>"letterpaper","A4"=>"a4paper",_=>novel?"a5paper":"a4paper"};
+            var layout=work.Publication;
+            if(layout.Paper is "Personalizado" or "A6" or "Oficio")
+            {
+                var (width,height)=layout.Size();
+                paper=FormattableString.Invariant($"paperwidth={Math.Clamp(width,100,450):0.##}mm,paperheight={Math.Clamp(height,140,600):0.##}mm");
+            }
+            if(layout.Landscape)paper+=",landscape";
+            if(layout.CustomMargins)
+            {
+                var inner=Math.Clamp(layout.InnerMm,8,30)+Math.Clamp(layout.GutterMm,0,12);
+                paper+=FormattableString.Invariant($",inner={inner:0.#}mm,outer={Math.Clamp(layout.OuterMm,8,30):0.#}mm,top={Math.Clamp(layout.TopMm,10,38):0.#}mm,bottom={Math.Clamp(layout.BottomMm,12,38):0.#}mm");
+            }
             var accent = work.Type switch { "CV" => "65455B", "Informe" => "315671", "Artículo" => "4E476E", "Carta" => "784F3E", "Acta" => "5C634F", "Apuntes" => "506C46", "Propuesta" => "474F76", _ => "365E64" };
             accent=work.PrintAccent switch {
                 "Petróleo"=>"245966",
@@ -978,6 +990,7 @@ public static class Publisher
             bool isLibreta = !glossary && work.Type == "Apuntes" && style == "Libreta";
             bool isReporte = !glossary && work.Type == "Informe" && style == "Reporte";
             tex.AppendLine(glossary ? $@"\usepackage[paperwidth={leafWidth}mm,paperheight={leafHeight}mm,inner=12mm,outer=10mm,top=12mm,bottom=15mm,footskip=8mm]{{geometry}}" :
+                layout.CustomMargins ? @"\usepackage["+paper+@"]{geometry}" :
                 novel ? @"\usepackage["+paper+@",inner=18mm,outer=15mm]{geometry}" :
                 @"\usepackage[" + paper + @",margin=23mm]{geometry}");
             if(!glossary && style is "Moderna" or "Ejecutiva" or "BandaLateral" or "Libreta")tex.AppendLine(@"\renewcommand{\familydefault}{\sfdefault}");
@@ -1024,6 +1037,9 @@ public static class Publisher
                 else tex.AppendLine(@"\begin{center}\includegraphics[width=.84\linewidth,height=.47\textheight,keepaspectratio]{media/" + key + "}"+caption+@"\end{center}");
             }
             if(novel && work.Publication.RunningHead=="Sin encabezado")tex.AppendLine(@"\pagestyle{plain}");
+            if(!glossary && !layout.PageNumbers)tex.AppendLine(@"\pagestyle{empty}\makeatletter\let\ps@plain\ps@empty\makeatother");
+            var ink=Regex.IsMatch(work.CoverInk,@"\A#[0-9A-Fa-f]{6}\z")?work.CoverInk[1..]:"FFFFFF";
+            tex.AppendLine(@"\definecolor{coverink}{HTML}{"+ink+"}");
             tex.AppendLine(@"\newsavebox{\nimbocoverbox}");
             void Cover(string picture,bool back){
                 tex.AppendLine(@"\clearpage\thispagestyle{empty}");
@@ -1050,14 +1066,15 @@ public static class Publisher
                 if (!topPos) tex.AppendLine(@"\null\vfill");
                 if (midPos && !back) tex.AppendLine(@"\vspace*{10mm}");
                 var boxWidth = back && coverMode=="Tejuelo clásico" ? @".74\linewidth" : fullBand ? @"\dimexpr\linewidth-12pt\relax" : @"\dimexpr\linewidth-24pt\relax";
-                tex.AppendLine(@"\sbox{\nimbocoverbox}{\parbox{" + boxWidth + @"}{\color{white}\centering\vspace{10pt}");
+                tex.AppendLine(@"\sbox{\nimbocoverbox}{\parbox{" + boxWidth + @"}{\color{coverink}"+(work.CoverFont=="Sans"?@"\sffamily":"")+@"\centering\vspace{10pt}");
                 if(back){
                     tex.AppendLine(@"{\footnotesize\bfseries\color{white!80!yellow}SINOPSIS\par}\smallskip");
                     tex.AppendLine(InlineParagraphs(work.Description.Trim()));
                 }
                 else{
                     if(novel || work.Type=="Revista") tex.AppendLine(@"{\footnotesize\bfseries\color{white!78!yellow}"+Escape(work.Type.ToUpperInvariant())+@"\par}\smallskip");
-                    tex.AppendLine(@"{\Huge\bfseries "+Escape(work.Title)+@"\par}");
+                    var pts=Math.Clamp(work.CoverPoints,16,40);
+                    tex.AppendLine(@"{\fontsize{"+pts+"}{"+(pts+4)+@"}\selectfont\bfseries "+Escape(work.Title)+@"\par}");
                     if(work.ShowCoverSubtitle && work.Subtitle!="")tex.AppendLine(@"\medskip{\large\itshape "+Escape(work.Subtitle)+@"\par}");
                     tex.AppendLine(@"\medskip{\color{white!75!yellow}\rule{38mm}{.7pt}\par}");
                     if(work.Author!="")tex.AppendLine(@"\medskip{\large\bfseries "+Escape(work.Author)+@"\par}");
@@ -1072,7 +1089,7 @@ public static class Publisher
                     var vpad = (6 + b * 1.8).ToString("0.0", CultureInfo.InvariantCulture);
                     tex.AppendLine(@"\draw[black,opacity=0.06,line width=2.4pt,rounded corners=6pt] ([xshift=-" + pad + @"pt,yshift=-" + vpad + @"pt]box.south west) rectangle ([xshift=" + pad + @"pt,yshift=" + vpad + @"pt]box.north east);");
                 }
-                tex.AppendLine(@"\fill[accent!24!black,opacity=0.56,rounded corners=4pt] ([xshift=-10pt,yshift=-6pt]box.south west) rectangle ([xshift=10pt,yshift=6pt]box.north east);");
+                tex.AppendLine(@"\fill[accent!24!black,opacity="+(Math.Clamp(work.CoverOpacity,0,100)/100d).ToString("0.00",CultureInfo.InvariantCulture)+@",rounded corners=4pt] ([xshift=-10pt,yshift=-6pt]box.south west) rectangle ([xshift=10pt,yshift=6pt]box.north east);");
                 tex.AppendLine(@"\draw[white!75!yellow,opacity=0.82,line width=0.85pt,rounded corners=4pt] ([xshift=-10pt,yshift=-6pt]box.south west) rectangle ([xshift=10pt,yshift=6pt]box.north east);");
                 tex.AppendLine(@"\draw[white!75!yellow,opacity=0.48,line width=0.45pt,rounded corners=3pt] ([xshift=-7pt,yshift=-3pt]box.south west) rectangle ([xshift=7pt,yshift=3pt]box.north east);");
                 tex.AppendLine(@"\node[inner sep=0pt] at (box.center) {\usebox{\nimbocoverbox}};");
@@ -1088,6 +1105,15 @@ public static class Publisher
             var facts=EditorialTemplate.AllFactKeys(work).Where(k=>!string.IsNullOrWhiteSpace(work.DocumentFacts.GetValueOrDefault(k))).ToArray();
             bool designedCover=!glossary && (novel || work.Type=="Revista");
             if(designedCover)Cover(work.CoverImage,false);
+            if(designedCover && layout.Credits)
+            {
+                tex.AppendLine(@"\thispagestyle{empty}\null\vfill{\Large\bfseries "+Escape(work.Title)+@"\par}\medskip "+Escape(work.Author)+@"\par");
+                foreach(var pair in work.Metadata.Where(k=>!string.IsNullOrWhiteSpace(k.Value)))
+                    tex.AppendLine(@"\noindent\textbf{"+Escape(pair.Key)+":} "+Escape(pair.Value)+@"\par");
+                tex.AppendLine(@"\clearpage");
+            }
+            if(designedCover && !string.IsNullOrWhiteSpace(layout.Dedication))
+                tex.AppendLine(@"\thispagestyle{empty}\null\vfill\begin{flushright}\itshape "+Escape(layout.Dedication)+@"\end{flushright}\vfill\null\clearpage");
             if(!glossary && isLibreta){
                 string Fact(string k, string def = "") => work.DocumentFacts.TryGetValue(k, out var val) && !string.IsNullOrWhiteSpace(val) ? val.Trim() : def;
                 var univ = Fact("Universidad", "");

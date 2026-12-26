@@ -1,8 +1,19 @@
-# Nimbo
+# Nimbo 1.0.0 · Primera edición
 
 Nimbo es un estudio de escritura de escritorio para Windows y Linux. Organiza novelas, revistas, presentaciones y otros documentos en una biblioteca local. Escribe por secciones, ilustra tus páginas y prepara tu edición para imprimir.
 
 ![Biblioteca de Nimbo con novelas, documentos y revistas en la estantería](docs/capturas/biblioteca.jpg)
+
+[Manual de uso y recuperación](docs/MANUAL.md) · [Descargar Linux x64](https://github.com/SebastianDeJesusHdz2/Nimbo/releases/download/v1.0.0/Nimbo.AppImage) · [Descargar Windows x64](https://github.com/SebastianDeJesusHdz2/Nimbo/releases/download/v1.0.0/Nimbo-win-Setup.exe)
+
+## Primera edición
+
+- **Ficha** organiza la identidad, los créditos, los derechos y la personalización visual. Incluye paleta extraída de la imagen y ajustes de cubierta para novela y revista.
+- **Publicar** reúne impresión, perfiles por obra, LaTeX y visor PDF integrado con zoom, doble página y exportación PNG.
+- **Archivos** importa proyectos .nimbo, DOCX, ODT, HTML, Markdown y TXT. El centro de publicación también exporta EPUB. Los formatos de texto tienen alcance básico. Usa .nimbo para conservar el proyecto editable.
+- **Historial** permite recuperar secciones. Las copias diarias de la base y el respaldo completo en ZIP añaden opciones de recuperación.
+
+![Centro de publicación](docs/capturas/publicacion-1.jpg)
 
 ## Descargar e instalar
 
@@ -51,11 +62,11 @@ Dentro de una obra, abre **Universo → Crear universo** y elige las obras que l
 
 ### Cubiertas de novela
 
-Abre **Manuscrito → Portada y contraportada · posición e imágenes**. Ajusta el título y la sinopsis con los dos selectores independientes. **Solo imagen** oculta la sinopsis sin borrarla. Para retirar la última hoja de Lectura y del PDF, desactiva **Incluir contraportada** en **Ficha → Impresión**. Si el texto es muy largo, revisa la legibilidad en la vista previa de impresión.
+Abre **Manuscrito → Portada y contraportada · posición e imágenes**. Ajusta el título y la sinopsis con los dos selectores independientes. **Solo imagen** oculta la sinopsis sin borrarla. Para retirar la última hoja de Lectura y del PDF, desactiva **Incluir contraportada** en **Publicar → Ajustes de impresión → Composición**. Si el texto es muy largo, revisa la legibilidad en la vista previa de impresión.
 
 ## Primera sesión
 
-Elige un formato en la biblioteca, escribe un título y pulsa **Crear obra**. A la izquierda se selecciona la sección o el capítulo. Nimbo guarda después de una pausa al escribir. **Ctrl+S** guarda inmediatamente. Desde **Obra** puedes editar título, autor, portada y descripción. Desde **Glosario** puedes crear fichas, asignar una ficha base y añadir campos heredables.
+Elige un formato en la biblioteca, escribe un título y pulsa **Crear obra**. A la izquierda se selecciona la sección o el capítulo. Nimbo guarda después de una pausa al escribir. **Ctrl+S** guarda inmediatamente. Desde **Ficha** puedes editar título, autor, portada y descripción. Desde **Glosario** puedes crear fichas, asignar una ficha base y añadir campos heredables.
 
 **LaTeX** entrega un ZIP con el archivo fuente y las ilustraciones. **PDF** utiliza el TeX Live incluido. La selección trae XeLaTeX, pdfLaTeX y LuaLaTeX, fuentes y paquetes de edición, matemáticas, bibliografía, tablas, presentaciones y gráficos. Las plantillas de Nimbo funcionan con esa selección. Si un proyecto LaTeX propio necesita un paquete adicional, puedes adjuntarlo al proyecto o elegir otra instalación en **Preferencias → Publicación**.
 
@@ -69,13 +80,13 @@ En **Glosario → Cuadernillo** puedes elegir el tamaño de papel y exportar tod
 
 En la biblioteca, **Organizar colecciones** permite elegir varias obras y escribir o elegir el nombre de su estante. La etiqueta bajo cada miniatura abre su ficha. Arrastra la portada, hoja o diapositiva para girarla.
 
-En **Ficha → Impresión** puedes elegir el marco, la posición del título, la visibilidad del subtítulo y una imagen de contraportada para novelas. La portada ilustrada llena el papel mediante un recorte centrado. El campo Autor determina la firma impresa. Para guardar una edición anterior, busca su nombre en la ficha y utiliza el selector de archivo.
+En **Ficha → Cubierta y estilo** puedes elegir el marco, la posición del título, la visibilidad del subtítulo y una imagen de contraportada para novelas. La portada ilustrada llena el papel mediante un recorte centrado. El campo Autor determina la firma impresa. Para guardar una edición anterior, busca su nombre en la ficha y utiliza el selector de archivo.
 
-**Proyecto LaTeX avanzado** admite una fuente completa, incluida la clase Beamer. Carga el archivo principal o escribe la fuente y activa su uso. Al cargarlo se copian los paquetes locales y recursos con rutas literales detectables. Adjunta manualmente recursos con rutas construidas mediante macros. El motor automático respeta la directiva de cabecera de TeXstudio para pdfLaTeX, LuaLaTeX o XeLaTeX. También puedes elegirlo en la ficha. Los paquetes del sistema deben estar instalados en el motor elegido. El proyecto exportado conserva la fuente y los recursos adjuntos.
+**Proyecto LaTeX avanzado** admite una fuente completa, incluida la clase Beamer. Carga el archivo principal o escribe la fuente y activa su uso. Al cargarlo se copian los paquetes locales y recursos con rutas literales detectables. Adjunta manualmente recursos con rutas construidas mediante macros. El motor automático respeta la directiva de cabecera de TeXstudio para pdfLaTeX, LuaLaTeX o XeLaTeX. También puedes elegirlo en Publicar → Ajustes de impresión → LaTeX. Los paquetes del sistema deben estar instalados en el motor elegido. El proyecto exportado conserva la fuente y los recursos adjuntos.
 
 ### Importación
 
-Usa **Importar biblioteca…** y selecciona la carpeta de LumenWriter que contiene `Data`. Nimbo copia las obras a su propia base local e identifica las obras ya importadas por su ID. Cada obra se confirma por separado y una importación interrumpida se puede repetir. Cuando la biblioteca contiene una edición de lectura en su taller, **Obra → Edición anterior** permite recuperar los PDF y el ZIP originales. El PDF generado desde el manuscrito usa la maquetación de Nimbo. El importador convierte el énfasis, las listas, las tablas sencillas y las figuras que puede cotejar con el texto original. La fidelidad de diseños anteriores, estilos de párrafo, tablas WPF y posiciones de figuras requiere cotejo antes de sustituir el editor anterior.
+Usa **Archivos → Importar biblioteca de LumenWriter…** y selecciona la carpeta de LumenWriter que contiene `Data`. Nimbo copia las obras a su propia base local e identifica las obras ya importadas por su ID. Cada obra se confirma por separado y una importación interrumpida se puede repetir. Cuando la biblioteca contiene una edición de lectura en su taller, **Ficha → Edición anterior** permite recuperar los PDF y el ZIP originales. El PDF generado desde el manuscrito usa la maquetación de Nimbo. El importador convierte el énfasis, las listas, las tablas sencillas y las figuras que puede cotejar con el texto original. La fidelidad de diseños anteriores, estilos de párrafo, tablas WPF y posiciones de figuras requiere cotejo antes de sustituir el editor anterior.
 
 ## Compilación
 
@@ -107,7 +118,7 @@ Resumen de las versiones etiquetadas y de las alfas documentadas en [el plan](do
 
 | Versión | Cambios principales |
 | --- | --- |
-| 1.0.0 · Futura | Primera edición · Intercambio con Markdown, HTML, EPUB, DOCX, ODT y PNG, recuperación automática, documentación y validación de instaladores y rendimiento. |
+| 1.0.0 | Primera edición · Ficha renovada, publicación con visor PDF integrado, nuevos formatos, proyectos portátiles, recuperación por sección y copias diarias. |
 | 0.9.0 | [Universo](docs/CONTINUIDAD.txt) · Lienzo compartido, árboles genealógicos, cronologías, mapas de relaciones, historial de versiones, comandos ampliados y centro de publicación. |
 | 0.8.2 | Organización · Recursos de imagen reutilizables, etiquetas, favoritas, enlaces entre obras, secciones y fichas, metas y balance semanal de escritura. |
 | 0.8.1 | Contraportada independiente, ajuste de sinopsis y caché según la calidad gráfica. |
@@ -139,12 +150,12 @@ Resumen de las versiones etiquetadas y de las alfas documentadas en [el plan](do
 
 ## Licencia
 
-El código de Nimbo se distribuye bajo la [GNU General Public License, versión 3](LICENSE) (GPL-3.0-only). Los derechos sobre los manuscritos, ilustraciones y presentaciones que creas siguen correspondiendo a sus respectivos autores. Las bibliotecas de terceros conservan sus propias licencias.
+El código de Nimbo se distribuye bajo la [GNU General Public License, versión 3](LICENSE) (GPL-3.0-only). Los derechos sobre los manuscritos, ilustraciones y presentaciones que creas siguen correspondiendo a sus respectivos autores. Las bibliotecas de terceros conservan sus propias licencias. Se incluyen los [avisos de PDFium](packaging/pdfium/LICENSE) y los de sus dependencias.
 
 En el manuscrito, **Ctrl+F** busca en la sección abierta. **F3** avanza y **Mayús+F3** retrocede. **Esc** devuelve el foco al texto. Al reabrir una obra, Nimbo recupera la última sección visitada.
 
 ### Plantillas y lectura
 
-En **Nueva obra** elige el formato y la plantilla. En un CV, **Perfil y diseño** reúne los datos de contacto y el estilo impreso. Cada sección admite varias entradas con puesto, institución, fechas y resultados. Cambiar el estilo desde la ficha conserva los apartados que ya escribiste.
+En **Nueva obra** elige el formato y la plantilla. En un CV, **Perfil y diseño** reúne los datos de contacto y el estilo impreso. Cada sección admite varias entradas con puesto, institución, fechas y resultados. Cambiar el estilo desde Publicar conserva los apartados que ya escribiste.
 
-**Leer** abre la sección sin herramientas de edición; en **Presentación** despliega un visor panorámico 16:9 (`960 × 540`) con escenario escalable, navegación por diapositiva y tira inferior de miniaturas, mientras que su **Manuscrito** integra vista previa en vivo 16:9, asignación de ranuras visuales (`Plataforma`, `Target & ESRB`, `Referencia visual 1..4`, `Gameplay 1..3`, `Fondo de diapositiva`) e inserción de iconos dentro de celdas de tabla (`[[Imagen N]]`). La pestaña **Glosario** se muestra exclusivamente en obras de tipo **Novela**. **Vista previa** compone el PDF con XeLaTeX y lo abre en el lector del sistema. En **Ficha y diseño** puedes elegir papel, tinta, interlineado y sangría. Las preferencias de pantalla se guardan aparte, en **Preferencias → Apariencia y escritura**.
+**Leer** abre la sección sin herramientas de edición; en **Presentación** despliega un visor panorámico 16:9 (`960 × 540`) con escenario escalable, navegación por diapositiva y tira inferior de miniaturas, mientras que su **Manuscrito** integra vista previa en vivo 16:9, asignación de ranuras visuales (`Plataforma`, `Target & ESRB`, `Referencia visual 1..4`, `Gameplay 1..3`, `Fondo de diapositiva`) e inserción de iconos dentro de celdas de tabla (`[[Imagen N]]`). La pestaña **Glosario** se muestra exclusivamente en obras de tipo **Novela**. **Vista previa** compone el PDF con XeLaTeX y lo muestra con PDFium integrado. En **Publicar → Ajustes de impresión** puedes elegir papel, tinta, interlineado y sangría. Las preferencias de pantalla se guardan aparte, en **Preferencias → Apariencia y escritura**.

@@ -21,6 +21,9 @@ public sealed partial class Studio
         var preview = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch };
         var pages = Label("", 12);
         int index = 0;
+        var all=new CheckBox{Content="Aplicar estilo a toda la revista"};
+        var pair=new CheckBox{Content="Doble página"};
+
         var dialog = new Window {
             Title = "Mesa de revista", RequestedThemeVariant=RequestedThemeVariant, Background = Sheet, WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Width = Math.Min(1100, Bounds.Width * .95), Height = Math.Min(800, Bounds.Height * .95),
@@ -34,7 +37,10 @@ public sealed partial class Studio
             if (sheets.Count == 0) return;
             index = Math.Clamp(index, 0, sheets.Count - 1);
             pages.Text = $"Hoja {index+1} de {sheets.Count}   ·   {section.ColumnCount} col.";
-            preview.Content = new Viewbox { Stretch = Stretch.Uniform, Child = sheets[index].BuildSheet() };
+            var spread=Row();
+            spread.Children.Add(sheets[index].BuildSheet());
+            if(pair.IsChecked==true && index+1<sheets.Count)spread.Children.Add(sheets[index+1].BuildSheet());
+            preview.Content = new Viewbox { Stretch = Stretch.Uniform, Child = spread };
         }
         void Schedule() { wait.Stop(); wait.Start(); }
         wait.Tick += (_,_) => Render();
@@ -43,7 +49,7 @@ public sealed partial class Studio
         var actions = new WrapPanel();
         var apply = Action("Aplicar", () => dialog.Close(true));
         Emphasize(apply);
-        actions.Children.Add(apply);
+        actions.Children.Add(all);actions.Children.Add(apply);
         actions.Children.Add(QuietAction("Cancelar", () => dialog.Close(false)));
         DockPanel.SetDock(actions,Dock.Bottom);
         panel.Children.Add(actions);
@@ -52,7 +58,7 @@ public sealed partial class Studio
         var right = new DockPanel();
         var nav = Row();
         nav.Children.Add(QuietAction("‹", () => { index--; Render(); }));
-        nav.Children.Add(pages);
+        nav.Children.Add(pages);nav.Children.Add(pair);pair.IsCheckedChanged+=(_,_)=>Render();
         nav.Children.Add(QuietAction("›", () => { index++; Render(); }));
         DockPanel.SetDock(nav,Dock.Bottom);
         right.Children.Add(nav);
@@ -126,6 +132,12 @@ public sealed partial class Studio
         Fields();
         Render();
         if (!await dialog.ShowDialog<bool>(this)) return;
+        if(all.IsChecked==true)
+        {
+            if(!TrySave())return;
+            shelf.Checkpoint(current!.Id,session.Revision,"Antes del diseño global de revista");
+            foreach(var item in current.Chapters)MagazineLayout.CopyStyle(section,item);
+        }
         original.Kicker=section.Kicker.Trim();
         original.Byline=section.Byline.Trim();
         MagazineLayout.CopyStyle(section,original);

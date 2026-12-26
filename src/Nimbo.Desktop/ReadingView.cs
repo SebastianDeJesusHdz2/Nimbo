@@ -1607,7 +1607,7 @@ public sealed partial class Studio
 
         plateRoot.Children.Add(new Border
         {
-            Background = Brush.Parse("#7C101820")
+            Background = Brush.Parse("#101820"), Opacity=Math.Clamp(work.CoverOpacity,0,100)/100d
         });
 
         if (!fullBand)
@@ -1713,6 +1713,12 @@ public sealed partial class Studio
             }
         }
 
+        foreach(var line in textStack.Children.OfType<TextBlock>())
+        {
+            if(Color.TryParse(work.CoverInk,out var ink))line.Foreground=new SolidColorBrush(ink);
+            if(work.CoverFont=="Sans")line.FontFamily=new FontFamily("Arial, Liberation Sans, sans-serif");
+            if(!backCover && line.Text==work.Title)line.FontSize=Math.Clamp(work.CoverPoints,16,40)*(work.Title.Length>32?1.04:1.2);
+        }
         plateRoot.Children.Add(textStack);
         var plateBorder = new Border
         {

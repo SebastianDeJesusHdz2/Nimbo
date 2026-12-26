@@ -33,16 +33,22 @@ public sealed partial class Studio
         var layout=new DockPanel();
         var content=Column(16);content.MaxWidth=1460;content.Margin=new Thickness(10,6);
         var titleBar=new DockPanel();
-        var import=Action("Importar biblioteca…",async()=>await Guard(async()=>{
+        var transfer=new MenuFlyout();
+        transfer.Items.Add(MenuAction("Importar obra o documento…",async()=>await Guard(ImportTransfer)));
+        transfer.Items.Add(MenuAction("Fragmentos de texto…",async()=>await Guard(()=>TextResources())));
+        transfer.Items.Add(MenuAction("Recuperar obra de copia diaria…",async()=>await Guard(Recovery)));
+        transfer.Items.Add(MenuAction("Respaldar biblioteca completa…",async()=>await Guard(()=>SaveTransfer("zip"))));
+        transfer.Items.Add(MenuAction("Importar biblioteca de LumenWriter…",async()=>await Guard(async()=>{
             var folder=(await StorageProvider.OpenFolderPickerAsync(new(){Title="Carpeta de LumenWriter"})).FirstOrDefault()?.TryGetLocalPath();
             if(folder==null)return;
             var count=await Task.Run(()=>Legacy.Import(shelf,folder));Library();status.Text=$"{count} obras importadas.";
-        }));
+        })));
+        var import=new Button{Content="Archivos  ▾",Flyout=transfer};
         DockPanel.SetDock(import,Dock.Right);titleBar.Children.Add(import);
         var resources=Action("Recursos…",async()=>await Guard(()=>ShowResources()));
         DockPanel.SetDock(resources,Dock.Right);titleBar.Children.Add(resources);
         var mast=Column(3);
-        mast.Children.Add(Kicker("Nimbo   /   Horizonte"));
+        mast.Children.Add(Kicker("Nimbo   /   Primera edición"));
         mast.Children.Add(Display("Mi biblioteca",38));
         titleBar.Children.Add(mast);content.Children.Add(titleBar);
         var create=Column(10);

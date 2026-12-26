@@ -14,19 +14,27 @@ public sealed partial class Studio
 
     void Navigate(string active)
     {
-        editingCommands.Clear();
+        editingCommands.Clear();NavigateSidebar(active);
+    }
+    void NavigateSidebar(string active)
+    {
 
         masthead.IsVisible=true;var dock = new DockPanel();
-        var nav = Column(6);
+        var compact=ReadPref("barra","Completa")=="Compacta";
+        masthead.Width=compact?54:86;
+        var nav = Column(compact?2:6);
         var mark = Display("N",34);mark.FontStyle=FontStyle.Italic;mark.Foreground=Accent;
         mark.HorizontalAlignment=HorizontalAlignment.Center;mark.Margin=new Thickness(0,0,0,20);
         nav.Children.Add(mark);
+        nav.Children.Add(QuietAction(compact?"›":"‹",()=>Run(()=>{
+            File.WriteAllText(Config("barra"),compact?"Completa":"Compacta");NavigateSidebar(active);
+        })));
         Button Link(string title, Action go)
         {
             var face=Column(5);face.HorizontalAlignment=HorizontalAlignment.Center;
             face.Children.Add(Glyph(title,20));
-            var label=Label(title,10);label.HorizontalAlignment=HorizontalAlignment.Center;face.Children.Add(label);
-            var button=Action(title,go);button.Content=face;button.Name="Nav"+title;button.HorizontalContentAlignment=HorizontalAlignment.Center;
+            var label=Label(title,10);label.HorizontalAlignment=HorizontalAlignment.Center;if(!compact)face.Children.Add(label);
+            var button=Action(title,go);button.Content=face;ToolTip.SetTip(button,title);button.Name="Nav"+title;button.HorizontalContentAlignment=HorizontalAlignment.Center;
             button.HorizontalAlignment=HorizontalAlignment.Stretch;button.Padding=new Thickness(1,9);
             button.Foreground=active==title?Accent:Foreground;
             button.Background=active==title?Sheet:Brushes.Transparent;button.BorderThickness=new Thickness(active==title?2:0,0,0,0);

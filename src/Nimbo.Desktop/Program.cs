@@ -69,6 +69,8 @@ internal static class Program
             {
                 var pdf = Path.Combine(scratch.Path, file + ".pdf");
                 await Nimbo.Publishing.Publisher.Export(work, scratch.Path, pdf, true, engine: engine);
+                using var rendered=new PdfReader(pdf);
+                if(rendered.Render(0,360).Length<100)throw new IOException("No se pudo renderizar el PDF.");
                 using var input = File.OpenRead(pdf);
                 Span<byte> header = stackalloc byte[5];
                 input.ReadExactly(header);

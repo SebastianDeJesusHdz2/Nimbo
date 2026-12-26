@@ -63,7 +63,14 @@ public sealed partial class Studio
                         }
                         Grid.SetColumn(side,index); columns.Children.Add(side);
                     }
-                    detail.Content=columns;
+                    var comparison=Column();comparison.Children.Add(columns);
+                    if(old!=null)comparison.Children.Add(Action("Recuperar esta sección y guardar el estado actual",()=>Run(()=>{
+                        shelf.Checkpoint(work.Id,session.Revision,"Antes de recuperar "+old.Title);
+                        shelf.RecoverSection(work,chosen.Id,id);
+                        chapter=work.Chapters.First(c=>c.Id==id);
+                        Changed();if(TrySave())Editor();
+                    })));
+                    detail.Content=comparison;
                 };
                 changes.Children.Add(detail);
             }
@@ -94,19 +101,35 @@ public sealed partial class Studio
         var missing=images.Where(key=>!File.Exists(Path.Combine(shelf.Media,Path.GetFileName(key)))).ToList();
         checks.Children.Add(Label($"{images.Count} imágenes distintas   ·   {missing.Count} ausentes"));
         foreach (var image in missing) checks.Children.Add(Label(image,12));
+        var destinations=new Dictionary<string,HashSet<WorkLink>>();
+        foreach(var link in work.Links)
+        {
+            if(!destinations.TryGetValue(link.WorkId,out var valid))
+            {
+                try{valid=Destinations(shelf.Open(link.WorkId).Work).Select(d=>d.Link).ToHashSet();}
+                catch(InvalidDataException){valid=[];}
+                destinations[link.WorkId]=valid;
+            }
+            if(!valid.Contains(link))
+            {
+                checks.Children.Add(QuietAction("Hay enlaces sin destino · Revisar en Organizar",()=>Run(Overview)));
+                break;
+            }
+        }
         if (work.Author=="") checks.Children.Add(Label("Falta el autor en la ficha editorial."));
         if (work.UseTexSource) checks.Children.Add(Label("La publicación usa la fuente LaTeX personalizada."));
         else foreach (var c in work.Chapters.Where(c=>string.IsNullOrWhiteSpace(c.Title)))
             checks.Children.Add(QuietAction("Revisar sección sin título",()=>{chapter=c;Editor();}));
         body.Children.Add(Card(checks));
         var actions=new WrapPanel();
-        actions.Children.Add(Action("Ajustes de impresión",()=>Details(true)));
-        actions.Children.Add(Action("Vista previa",async()=>await Preview()));
+        actions.Children.Add(Action("Ajustes de impresión",PrintDesk));
+        actions.Children.Add(Action("Vista previa y PNG",async()=>await Preview()));
         actions.Children.Add(Action("Exportar PDF…",async()=>await Export(true)));
         actions.Children.Add(Action("Proyecto LaTeX…",async()=>await Export(false)));
         if (work.IsNovel && work.Glossary.Count>0)
             actions.Children.Add(Action("PDF del glosario…",async()=>await Export(true,true)));
         body.Children.Add(actions);
+        body.Children.Add(Card(Formats()));
         body.Children.Add(QuietAction("Guardar un borrador en el historial →",()=>Run(Editions)));
         page.Content=new ScrollViewer{Content=SheetOf(body,860)};
     }

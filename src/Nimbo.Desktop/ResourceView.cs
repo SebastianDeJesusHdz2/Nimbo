@@ -19,14 +19,16 @@ public sealed partial class Studio
         var info = Label("",12);
         var cards = new WrapPanel();
         var scroll = new ScrollViewer { Content=cards };
+        if(!TrySave())return;
         var images = await Task.Run(shelf.Images);
+        var favorites=new CheckBox{Content="Solo favoritas"};
         if (!IsVisible) return;
         int limit = 18;
         void Render(bool reset=true)
         {
             if (reset) { limit=18; scroll.Offset=default; }
             cards.Children.Clear();
-            var matches=images.Where(i=>(i.Name+" "+i.Labels).Contains(search.Text??"",StringComparison.CurrentCultureIgnoreCase)).ToList();
+            var matches=images.Where(i=>(favorites.IsChecked!=true || Organization.Tags(i.Labels).Contains("★")) && (i.Name+" "+i.Labels).Contains(search.Text??"",StringComparison.CurrentCultureIgnoreCase)).ToList();
             info.Text=$"{matches.Count} imágenes   ·   Los nombres y etiquetas se comparten entre obras.";
             foreach (var image in matches.Take(limit))
             {
@@ -37,6 +39,22 @@ public sealed partial class Studio
                 var name=new TextBox { Text=image.Name, Watermark="Nombre" };
                 var tags=new TextBox { Text=image.Labels, Watermark="Etiquetas con comas" };
                 group.Children.Add(name); group.Children.Add(tags);
+                var meta=Row();
+                var star=new CheckBox{Content="★",IsChecked=Organization.Tags(image.Labels).Contains("★")};
+                star.IsCheckedChanged+=(_,_)=>{
+                    var labels=Organization.Tags(tags.Text??"").Where(l=>l!="★").ToList();
+                    if(star.IsChecked==true)labels.Insert(0,"★");
+                    tags.Text=string.Join(", ",labels);
+                };
+                meta.Children.Add(star);
+                meta.Children.Add(QuietAction("Ver usos",async()=>{
+                    try
+                    {
+                        var titles=await Task.Run(()=>shelf.Uses(image.Key));
+                        info.Text=titles.Count==0?"Sin referencias en obras ni universos actuales.":string.Join("   ·   ",titles.Take(8))+(titles.Count>8?"…":"");
+                    }catch(Exception ex){info.Text=ex.Message;}
+                }));
+                group.Children.Add(meta);
                 var buttons=Row();
                 var index=images.IndexOf(image);
                 void Save()
@@ -87,6 +105,7 @@ public sealed partial class Studio
         top.Children.Add(head); top.Children.Add(search); top.Children.Add(info);
         top.Margin=new Thickness(0,0,0,12); DockPanel.SetDock(top,Dock.Top);
         body.Children.Add(top); body.Children.Add(scroll);
+        top.Children.Add(favorites);favorites.IsCheckedChanged+=(_,_)=>Render();
         search.TextChanged+=(_,_)=>Render();
         Render();
         if (await dialog.ShowDialog<string?>(this) is {} key) use?.Invoke(key);

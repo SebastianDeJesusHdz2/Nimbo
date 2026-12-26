@@ -8,34 +8,42 @@ namespace Nimbo.Desktop;
 
 public sealed partial class Studio
 {
-    void CoverSettings(StackPanel panel,Work work)
+    void CoverSettings(StackPanel panel,Work work,Action refresh)
     {
         if(work.Type!="Presentación"){
             var coverOptions=EditorialTemplate.CoverLayoutsFor(work.Type);
             if(coverOptions.Length>0){
                 var currentCover=coverOptions.Contains(work.CoverStyle)?work.CoverStyle:coverOptions[0];
-                Choice(panel,work.IsNovel?"Formato de portada (imagen completa con blur)":"Formato de portada",coverOptions,currentCover,v=>{work.CoverStyle=v;Changed();});
+                Choice(panel,work.IsNovel?"Formato de portada (imagen completa con blur)":"Formato de portada",coverOptions,currentCover,v=>{work.CoverStyle=v;Changed();refresh();});
             }
             Choice(panel,"Marco de las páginas",["Sin marco","Filete","Doble filete","Esquinas"],work.FrameStyle,v=>{work.FrameStyle=v;Changed();});
             if(EditorialTemplate.HasDedicatedCover(work.Type)){
-                var subtitle=new CheckBox{Content="Imprimir el subtítulo en la portada",IsChecked=work.ShowCoverSubtitle};
-                subtitle.IsCheckedChanged+=(_,_)=>{work.ShowCoverSubtitle=subtitle.IsChecked==true;Changed();};panel.Children.Add(subtitle);
+                var subtitle=new CheckBox{Content="Mostrar el subtítulo en la portada",IsChecked=work.ShowCoverSubtitle};
+                subtitle.IsCheckedChanged+=(_,_)=>{work.ShowCoverSubtitle=subtitle.IsChecked==true;Changed();refresh();};panel.Children.Add(subtitle);
             }
         }
         if(work.IsNovel){
-            Choice(panel,"Posición de la sinopsis en la contraportada",CoverLayout.BackStyles,CoverLayout.For(work,true),v=>{ work.BackCoverStyle=v; Changed(); });
-            var include=new CheckBox{Content="Incluir contraportada en Lectura y PDF",IsChecked=work.Publication.BackCover};
-            include.IsCheckedChanged+=(_,_)=>{ work.Publication.BackCover=include.IsChecked==true; Changed(); };
-            panel.Children.Add(include);
-            var back=Row();panel.Children.Add(back);
+            Choice(panel,"Posición de la sinopsis en la contraportada",CoverLayout.BackStyles,CoverLayout.For(work,true),v=>{ work.BackCoverStyle=v; Changed();refresh(); });
+            var back=new WrapPanel();panel.Children.Add(back);
             var preview=new ContentControl();panel.Children.Add(preview);
             void ShowBack(){preview.Content=work.BackImage==""?null:Thumbnail(Path.Combine(shelf.Media,Path.GetFileName(work.BackImage)),300,110);}
             ShowBack();
             back.Children.Add(Action("Fondo de contraportada…",async()=>await Guard(async()=>{
                 var path=(await StorageProvider.OpenFilePickerAsync(new(){Title="Fondo de contraportada",FileTypeFilter=[FilePickerFileTypes.ImageAll]})).FirstOrDefault()?.TryGetLocalPath();
-                if(path==null)return;work.BackImage=shelf.AddImage(path);Changed();ShowBack();
+                if(path==null)return;work.BackImage=shelf.AddImage(path);Changed();ShowBack();refresh();
             })));
-            back.Children.Add(QuietAction("Quitar fondo",()=>{work.BackImage="";Changed();ShowBack();}));
+            back.Children.Add(QuietAction("Desde recursos…",async()=>await Guard(()=>ShowResources(key=>{
+                work.BackImage=key;Changed();ShowBack();refresh();
+            }))));
+            back.Children.Add(QuietAction("Quitar fondo",()=>{work.BackImage="";Changed();ShowBack();refresh();}));
+        }
+    }
+    void ExportScope(StackPanel panel,Work work)
+    {
+        if(work.IsNovel){
+            var include=new CheckBox{Content="Incluir contraportada en Lectura y PDF",IsChecked=work.Publication.BackCover};
+            include.IsCheckedChanged+=(_,_)=>{ work.Publication.BackCover=include.IsChecked==true; Changed(); };
+            panel.Children.Add(include);
         }
         var scope=new ComboBox{ItemsSource=work.IsNovel && work.Glossary.Count>0?new[]{"Manuscrito completo","Glosario completo","Elegir fichas…"}:new[]{work.IsNovel?"Manuscrito completo":"Documento completo"},SelectedIndex=0};
         var export=Row();export.Children.Add(scope);export.Children.Add(Action("Crear PDF…",async()=>{

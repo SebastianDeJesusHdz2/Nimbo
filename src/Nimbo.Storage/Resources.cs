@@ -20,6 +20,21 @@ public sealed partial class Shelf
         return ids;
     }
 
+    public List<string> Uses(string key)
+    {
+        using var db=Connect();using var cmd=db.CreateCommand();
+        cmd.CommandText="""
+            SELECT title FROM works WHERE instr(content,$key)>0
+            UNION ALL SELECT 'Universo · '||json_extract(content,'$.Name') FROM universes WHERE instr(content,$key)>0
+            ORDER BY 1
+            """;
+        cmd.Parameters.AddWithValue("$key",key);
+        using var rows=cmd.ExecuteReader();
+        var result=new List<string>();
+        while(rows.Read())result.Add(rows.GetString(0));
+        return result;
+    }
+
     public List<MediaItem> Images()
     {
         using var db = Connect();

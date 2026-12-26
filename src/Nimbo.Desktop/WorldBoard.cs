@@ -37,6 +37,17 @@ internal sealed class WorldBoard : Control
     public Point Center=>new((Bounds.Width/2-world.X)/world.Zoom-W/2,(Bounds.Height/2-world.Y)/world.Zoom-H/2);
     bool Matches(WorldCard card)=>Filter=="" || (caption(card)+" "+card.Kind+" "+card.Group+" "+card.Text)
         .Contains(Filter,StringComparison.CurrentCultureIgnoreCase);
+    public void Fit()
+    {
+        var visible=world.Cards.Where(Matches).ToList();
+        if(visible.Count==0)return;
+        double left=visible.Min(c=>c.X),right=visible.Max(c=>c.X)+W;
+        double top=visible.Min(c=>c.Y),bottom=visible.Max(c=>c.Y)+H;
+        world.Zoom=Math.Clamp(Math.Min((Bounds.Width-40)/(right-left),(Bounds.Height-40)/(bottom-top)),.1,1.5);
+        world.X=(Bounds.Width-(left+right)*world.Zoom)/2;
+        world.Y=(Bounds.Height-(top+bottom)*world.Zoom)/2;
+        InvalidateVisual();save();
+    }
     public void Reset()
     {
         world.Zoom=1; world.X=world.Y=0;
@@ -50,7 +61,7 @@ internal sealed class WorldBoard : Control
     }
     public void Zoom(double factor,Point p)
     {
-        var z=Math.Clamp(world.Zoom*factor,.25,2.5);
+        var z=Math.Clamp(world.Zoom*factor,.1,2.5);
         world.X=p.X+(world.X-p.X)*z/world.Zoom;
         world.Y=p.Y+(world.Y-p.Y)*z/world.Zoom;
         world.Zoom=z; InvalidateVisual(); save();
@@ -143,7 +154,12 @@ internal sealed class WorldBoard : Control
         {
             var p=Position(card);var box=new Rect(p,new Size(W*z,H*z));
             if(!bounds.Intersects(box))continue;
-            dc.DrawRectangle(Paper,Selected.Contains(card)?Highlight:Edge,box,7,7);
+            var fill=card.Tone switch
+            {
+                "Oliva"=>Brush.Parse("#37442B"),"Vino"=>Brush.Parse("#502B3F"),"Violeta"=>Brush.Parse("#403453"),
+                "Cobre"=>Brush.Parse("#573B2D"),"Grafito"=>Brush.Parse("#32343B"),_=>Paper
+            };
+            dc.DrawRectangle(fill,Selected.Contains(card)?Highlight:Edge,box,7,7);
             using var clip=dc.PushClip(box);
             using var transform=dc.PushTransform(Matrix.CreateScale(z,z)*Matrix.CreateTranslation(p.X,p.Y));
             Text(dc,card.Kind+(card.Group==""?"":"   /   "+card.Group),new Point(12,9),11,Mint,185,17);

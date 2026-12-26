@@ -52,6 +52,7 @@ public sealed class WorldCard
     public string Title { get; set; } = "";
     public string Kind { get; set; } = "Nota";
     public string Text { get; set; } = "";
+    public string Tone { get; set; } = "Azul";
     public string Group { get; set; } = "";
     public string Image { get; set; } = "";
     public string Start { get; set; } = "";

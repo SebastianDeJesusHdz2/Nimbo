@@ -66,6 +66,12 @@ public sealed partial class Studio
         novel.Chapters[0].PlainText=novel.Chapters[0].PlainText.Split("\nLa puerta se abrió.")[0];
         Changed();
         if(!Visible("Versiones de la obra"))return Fail();
+        Details();Layout();
+        var identity=page.GetVisualDescendants().OfType<TabControl>().First();
+        if(identity.Items.OfType<TabItem>().Any(t=>t.Header?.ToString()=="Impresión"))return Fail();
+        identity.SelectedIndex=1;Layout();Capture("Cubierta");
+        PrintDesk();Layout();Capture("Impresión");
+        if(!Visible("Diseño de publicación"))return Fail();
         Publication();Layout();Capture("Publicación");
         Overview();Layout();Capture("Organizar");
         if (!Visible("Etiquetas separadas por comas") || !Visible("Meta de la obra")) return Fail();
@@ -298,6 +304,15 @@ public sealed partial class Studio
     void WritingPreferences(StackPanel panel)
     {
         Choice(panel, "Paleta de la interfaz", Tones, ReadPref("paleta", "Océano"), v => Run(() => { File.WriteAllText(Config("paleta"), v); ApplyTheme(); Preferences(); }));
+        var colorLine=new WrapPanel();
+        var ink=new TextBox {Watermark="#RRGGBB",Text=ReadPref("acento",""),Width=120};
+        colorLine.Children.Add(ink);
+        colorLine.Children.Add(Action("Usar acento HEX",()=>Run(()=>{
+            if(ink.Text is not {Length:7} hex || !hex.StartsWith('#') || !Color.TryParse(hex,out _)){status.Text="Usa #RRGGBB";return;}
+            File.WriteAllText(Config("acento"),hex);ApplyTheme();Preferences();
+        })));
+        colorLine.Children.Add(QuietAction("Usar paleta",()=>Run(()=>{File.Delete(Config("acento"));ApplyTheme();Preferences();})));
+        panel.Children.Add(colorLine);
         var strip=new WrapPanel();
         foreach(var hex in palette.Swatches){
             var sample=new Border{Width=42,Height=23,Background=Brush.Parse(hex),CornerRadius=new CornerRadius(2),Margin=new Thickness(0,0,3,0)};
@@ -321,7 +336,7 @@ public sealed partial class Studio
             var options = EditorialTemplate.For(format);
             Choice(panel, "Estilo de la plantilla", options.Select(t => t.Name).ToArray(), work.Template, v => { work.Template = v; work.DocumentStyle=""; Changed(); });
         }
-        if (work.Type != "Presentación") Choice(panel, "Tamaño de página", work.IsNovel?["A4","Carta","A5","Bolsillo"]:["A4","Carta","A5"], work.Publication.Paper, v => { work.Publication.Paper = v; Changed(); });
+        if (work.Type != "Presentación") Choice(panel, "Tamaño de página", work.IsNovel?["A4","Carta","A5","Bolsillo","A6","Oficio","Personalizado"]:["A4","Carta","A5","A6","Oficio","Personalizado"], work.Publication.Paper, v => { work.Publication.Paper = v; Changed(); });
         Choice(panel, "Tinta de títulos", Inks, work.PrintAccent == "" ? Inks[0] : work.PrintAccent, v => { work.PrintAccent = v; Changed(); });
         if (work.Type != "Presentación")
         {
@@ -351,7 +366,7 @@ public sealed partial class Studio
             var path = Path.Combine(dir.FullName, "nimbo-" + Guid.NewGuid().ToString("N") + ".pdf");
             status.Text = "Preparando vista previa…";
             await Task.Run(() => Publisher.Export(work, shelf.Media, path, true, glossary, engine, nodeId, selection));
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); status.Text = "Vista previa abierta";
+            status.Text = "Vista previa lista"; await ViewPdf(path);
         }
         finally { composing = false; }
     });

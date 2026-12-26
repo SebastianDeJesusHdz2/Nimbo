@@ -1,7 +1,7 @@
 NIMBO · CONTINUIDAD DEL PROYECTO
-Base de partida · v0.9.0 Universo
+Base de partida · v1.0.0 Primera edición
 
-Nimbo es un estudio editorial de escritorio local para Windows y Linux. Mantener la escritura, la maquetación y la exportación PDF disponibles sin conexión. Priorizar la legibilidad, el rendimiento en obras grandes y la compatibilidad con bibliotecas anteriores. El historial publicado está en el README. La siguiente entrega prevista es la 1.0.0.
+Nimbo es un estudio editorial de escritorio local para Windows y Linux. Mantener la escritura, la maquetación y la exportación PDF disponibles sin conexión. Priorizar la legibilidad, el rendimiento en obras grandes y la compatibilidad con bibliotecas anteriores. El historial publicado está en el README. Consultar docs/MANUAL.md para los flujos y las limitaciones de la versión estable.
 
 Estado de la 0.8.2
 • Biblioteca → Recursos permite importar, nombrar y etiquetar PNG y JPEG. Incluye imágenes antiguas de media, que inicialmente pueden mostrar su clave. Usar desde Imágenes en el manuscrito o desde la portada. El nombre visible se guarda en resources y no altera las referencias.
@@ -17,11 +17,11 @@ Estado de la 0.9.0 · Universo
 • EditionsView.cs compara secciones lado a lado y ofrece el centro de publicación con revisión de imágenes, ajustes, vista previa, PDF, glosario de novela y LaTeX. El menú del manuscrito mantiene la edición completa. La paleta de barra al inicio de línea abre Recursos, Universo, enlaces de Organizar, historial y publicación.
 • Pruebas en Nimbo.Checks y EditorialView cubren un universo de 502 tarjetas, concurrencia, fechas, relaciones, restauración y vistas. Para la próxima entrega probar recuperación de universos, limpieza de medios respetando todas las instantáneas y migración con datos de la 0.9.0. Valorar comparación visual de cambios de formato y resaltado por palabra.
 
-1.0.0 · Primera edición
-1. Consolidar editor, lectura, revista, novela, documentos y Universo. Revisar teclado, contraste, escalado, textos largos y coherencia entre vista y PDF. Medir arranque, memoria y latencia de edición con bibliotecas grandes.
-2. Ampliar importación y exportación de Markdown, HTML, DOCX y ODT. Exportar EPUB con índice e imágenes y PNG por página. Documentar qué se conserva en cada formato. Mantener PDF y LaTeX. Probar acentos, tablas, imágenes y saltos de página sin servicios de red.
-3. Recuperación tras cierres inesperados, copias verificadas de SQLite y media, restauración a carpeta separada y protección frente a conflictos. Ensayar corte durante escritura, archivos ausentes y actualización desde las versiones previas.
-4. Manual en español, ejemplos por formato, guía de migración, recuperación y distribución. Optimizar tamaño y arranque de paquetes. Publicar estable tras probar instalación limpia, actualización y apertura sin conexión en Windows y Linux.
+Estado de la 1.0.0 · Primera edición
+• Ficha gestiona identidad, cubierta y datos. Los ajustes de impresión, perfiles y fuente residen en Publicar. PdfReader integra PDFium y exporta PNG. Mantener las bibliotecas nativas de ambos sistemas y sus avisos al actualizar paquetes.
+• Exchange ofrece intercambio básico de texto y exporta HTML y EPUB con imágenes. Transfer empaqueta la obra .nimbo y respalda la biblioteca. Recovery conserva tres bases diarias locales. La recuperación de secciones crea primero una versión.
+• WritingDesk incluye fragmentos, duplicación, enlaces con texto visible, búsqueda global y notas. Revista permite estilo global y vista doble. Universo añade colores, encuadre y captura de la vista. Se puede plegar la barra y personalizar el acento.
+• Posibles ampliaciones, sin versión comprometida: maquetación libre por capas, lomo editable, tablas e imágenes nativas de Office, enlaces dinámicos en línea, corrector local, pestañas, recuperación automática de sesión no guardada, mapas geográficos e historial independiente de universos.
 
 Desarrollo y entrega de cada versión
 • .NET 10, Avalonia, SQLite. Revisar src/Nimbo.Core, Nimbo.Application, Nimbo.Storage, Nimbo.Desktop y Nimbo.Publishing. Cambiar Directory.Build.props y la tabla del README. Usar bibliotecas temporales para las pruebas. Nunca sobrescribir los datos de NimboStudio/Biblioteca.

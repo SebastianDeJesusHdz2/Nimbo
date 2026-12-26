@@ -23,6 +23,12 @@ public class Collection : Extensible { public string Id { get; set; } = Guid.New
 public sealed record EditionFile(string Name, string Key);
 public class Work : Extensible
 {
+    public Dictionary<string,string> Metadata { get; set; } = [];
+    public Dictionary<string,PrintProfile> Profiles { get; set; } = [];
+    public string CoverInk { get; set; } = "#FFFFFF";
+    public string CoverFont { get; set; } = "Serif";
+    public int CoverPoints { get; set; } = 25;
+    public int CoverOpacity { get; set; } = 56;
     public bool Favorite { get; set; }
     public string Labels { get; set; } = "";
     public List<WorkLink> Links { get; set; } = [];
@@ -107,8 +113,13 @@ public class FieldDefinition : Extensible
 }
 public class FieldValue : Extensible { public string DefinitionId { get; set; } = ""; public string Key { get; set; } = ""; public string Value { get; set; } = ""; public string SourceNodeId { get; set; } = ""; }
 public record EffectiveField(FieldDefinition Definition, string Value, Node Origin, bool Inherited, bool Overridden);
+public record PrintProfile(Publication Layout,string Spacing,string Indent,string Ink);
 public class Publication : Extensible
 {
+    public bool CustomMargins {get;set;}
+    public bool Landscape {get;set;}
+    public bool Credits {get;set;}
+    public string Dedication {get;set;}="";
     public string Paper { get; set; } = "A5"; public double MarginCm { get; set; } = 2; public double TopMm { get; set; } = 20; public double BottomMm { get; set; } = 20;
     public double InnerMm { get; set; } = 22; public double OuterMm { get; set; } = 18; public double GutterMm { get; set; } = 4;
     public double WidthMm { get; set; } = 148; public double HeightMm { get; set; } = 210; public bool Duplex { get; set; }
@@ -116,7 +127,7 @@ public class Publication : Extensible
     public string RunningHead { get; set; } = "Sin encabezado"; public bool BackCover { get; set; } = true; public bool TitlePage { get; set; } = true; public bool Contents { get; set; } = true; public bool Glossary { get; set; }
     public bool PageNumbers { get; set; } = true;
     public bool RomanPrelims { get; set; } = true; public string Header { get; set; } = "";
-    public (double W, double H) Size() => Paper switch { "A4" => (210, 297), "Carta" => (215.9, 279.4), "A5" => (148, 210), "Bolsillo" => (110,175), _ => (WidthMm, HeightMm) };
+    public (double W, double H) Size() => Paper switch { "A6" => (105,148), "Oficio" => (215.9,330.2), "A4" => (210, 297), "Carta" => (215.9, 279.4), "A5" => (148, 210), "Bolsillo" => (110,175), _ => (WidthMm, HeightMm) };
 }
 public static class WorldModel
 {

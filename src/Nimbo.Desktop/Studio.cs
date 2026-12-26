@@ -37,7 +37,7 @@ public sealed partial class Studio : Window
         shelf=new Shelf(testLibrary??UserLibrary.OpenDirectory(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)));
         session = new(shelf);
         using(var icon=Avalonia.Platform.AssetLoader.Open(new Uri("avares://Nimbo.Desktop/Art/nimbo.png")))Icon=new WindowIcon(icon);
-        Title = "Nimbo · Horizonte"; Width = 1280; Height = 850;WindowState=WindowState.Maximized; MinWidth = 760; MinHeight = 540;
+        Title = "Nimbo · Primera edición"; Width = 1280; Height = 850;WindowState=WindowState.Maximized; MinWidth = 760; MinHeight = 540;
         Background = Brush.Parse("#141C23");
         var frame = new DockPanel();
         masthead.Width=86;masthead.Padding=new Thickness(5,18);masthead.BorderThickness=new Thickness(0,0,1,0);
@@ -56,6 +56,8 @@ public sealed partial class Studio : Window
         KeyDown += (_, e) => { if (e.Key == Key.S && e.KeyModifiers.HasFlag(KeyModifiers.Control)) { TrySave(); e.Handled = true; } };
         Opened += async (_, _) =>
         {
+            if(!isAutomatedVerification && !Environment.GetCommandLineArgs().Contains("--verify-ui") && ReadPref("copias","Diarias")=="Diarias")
+                await Guard(()=>Task.Run(shelf.DailyBackup));
             if (!updater.IsInstalled) return;
             try { update = await updater.CheckForUpdatesAsync(); updateButton.IsVisible = update != null; } catch (HttpRequestException) { } catch (Exception ex) { status.Text = "Actualización: " + ex.Message; }
         };
@@ -134,6 +136,7 @@ public sealed partial class Studio : Window
             var f=(await StorageProvider.OpenFilePickerAsync(new(){Title="Fondo PNG o JPEG"})).FirstOrDefault()?.TryGetLocalPath();
             if(f!=null){File.WriteAllText(Config("fondo"),shelf.AddImage(f));Library();}
         })));if(File.Exists(Config("fondo")))backgrounds.Children.Add(Action("Quitar fondo",()=>Run(()=>{File.Delete(Config("fondo"));Library();})));design.Children.Add(backgrounds);
+        Choice(publishing,"Copias de recuperación al iniciar",["Diarias","Desactivadas"],ReadPref("copias","Diarias"),v=>Run(()=>File.WriteAllText(Config("copias"),v)));
         publishing.Children.Add(Label("Motor de publicación")); var selectedEngine = Engine();
         var portableEngine = PortableTex.Find();
         publishing.Children.Add(Label(selectedEngine != null && selectedEngine == portableEngine ? "XeLaTeX integrado · funciona sin conexión" : selectedEngine ?? "XeLaTeX del sistema"));
@@ -157,6 +160,7 @@ public sealed partial class Studio : Window
         Sheet=light?EditionPalette.Mix("#FFFFFF",palette.Foil,.09):EditionPalette.Mix(palette.Ink,"#29292C",.64);
         Edge=EditionPalette.Mix(palette.Detail,light?"#FFFFFF":"#45464A",.62);
         Accent=light?EditionPalette.Mix(palette.Binding,"#151515",.4):EditionPalette.Mix(palette.Foil,palette.Paper,.25);
+        if(Color.TryParse(ReadPref("acento",""),out var personal))Accent=new SolidColorBrush(personal);
         if(Content is DockPanel frame)frame.Background=Background;
         var tint=(Accent as ISolidColorBrush)!.Color;
         Resources["SystemAccentColor"]=tint;

@@ -23,7 +23,7 @@ public sealed partial class Studio
         var menu=new MenuFlyout();
         menu.Items.Add(MenuAction("Centro de publicación",()=>Run(Publication)));
         menu.Items.Add(MenuAction("Historial de versiones",()=>Run(Editions)));
-        menu.Items.Add(MenuAction("Ajustes de impresión y fuente LaTeX",()=>Details(true)));
+        menu.Items.Add(MenuAction("Ajustes de impresión y fuente LaTeX",()=>PrintDesk()));
         menu.Items.Add(MenuAction("Vista previa de impresión",async()=>await Preview()));
         menu.Items.Add(MenuAction("Exportar PDF…",async()=>await Export(true)));
         menu.Items.Add(MenuAction("Proyecto LaTeX…",async()=>await Export(false)));
@@ -44,7 +44,7 @@ public sealed partial class Studio
         DockPanel.SetDock(header,Dock.Top);root.Children.Add(header);
         if(work.UseTexSource){
             top.Children.Add(Display(work.Title,23));
-            top.Children.Add(QuietAction("Fuente y recursos",()=>Details(true)));
+            top.Children.Add(QuietAction("Fuente y recursos",()=>PrintDesk()));
             top.Children.Add(QuietAction("Guardar",()=>TrySave()));
             var code=new TextBox{Text=work.TexSource,AcceptsReturn=true,AcceptsTab=true,FontFamily=new FontFamily("Consolas, Liberation Mono, monospace"),FontSize=15,TextWrapping=TextWrapping.Wrap,VerticalContentAlignment=VerticalAlignment.Top,Padding=new Thickness(16)};
             code.TextChanged+=(_,_)=>{work.TexSource=code.Text??"";Changed();};
@@ -747,8 +747,7 @@ public sealed partial class Studio
         var sheet=new Border{Child=body,Padding=new Thickness(36,30,36,24),MaxWidth=body.MaxWidth+72,HorizontalAlignment=HorizontalAlignment.Stretch};
         root.Children.Add(new ScrollViewer{Content=sheet}); page.Content = root;
     }
-    void Details()=>Details(false);
-    void Details(bool printing)
+    void Details()
     {
         Navigate("Ficha");var work = current!; var body = Column();body.MaxWidth=ReadPref("ancho","Medio") switch {"Amplio"=>1120,"Estrecho"=>680,_=>860};body.HorizontalAlignment=HorizontalAlignment.Stretch;
         body.Children.Add(Kicker(work.IsNovel ? work.Type : $"{work.Type}  ·  {(string.IsNullOrWhiteSpace(work.Template) ? "Clásica" : work.Template)}"));
@@ -804,15 +803,15 @@ public sealed partial class Studio
         imgActions.Children.Add(Action(work.IsNovel?"Elegir portada…":"Imagen o logotipo de portada…", async () => await Guard(async () =>
         {
             var path = (await StorageProvider.OpenFilePickerAsync(new() { Title = "Portada PNG o JPEG" })).FirstOrDefault()?.TryGetLocalPath();
-            if (path == null) return; work.CoverImage = shelf.AddImage(path); Changed(); Details(printing);
+            if (path == null) return; work.CoverImage = shelf.AddImage(path); Changed(); Details();
         })));
         imgActions.Children.Add(QuietAction("Desde recursos…",async()=>await Guard(()=>ShowResources(key=>{
-            work.CoverImage=key;Changed();Details(printing);
+            work.CoverImage=key;Changed();Details();
         }))));
-        if(work.CoverImage!="")imgActions.Children.Add(QuietAction("Quitar imagen de portada",()=>{work.CoverImage="";Changed();Details(printing);}));
+        if(work.CoverImage!="")imgActions.Children.Add(QuietAction("Quitar imagen de portada",()=>{work.CoverImage="";Changed();Details();}));
         coverOptions.Children.Add(imgActions);
         jacket.Children.Add(coverOptions);body.Children.Add(Card(jacket));
-        var coverPage=body;var form=Column(8);var print=Column(8);body=form;
+        var coverPage=body;var form=Column(8);body=form;
         var titleBox=Field(body,"Título",work.Title,v=>{work.Title=v;RefreshJacket();});
         var authorBox=Field(body,"Autor",work.Author,v=>{work.Author=v;RefreshJacket();});
         var subBox=Field(body, "Subtítulo", work.Subtitle, v => { work.Subtitle = v; RefreshJacket(); });
@@ -833,15 +832,15 @@ public sealed partial class Studio
                 extraFactRow.Children.Add(QuietAction("+ Añadir dato",()=>{
                     var k=(customKey.Text??"").Trim();if(k=="")return;
                     work.DocumentFacts[k]=(customVal.Text??"").Trim();
-                    Changed();Details(printing);
+                    Changed();Details();
                 }));
                 data.Children.Add(extraFactRow);
             }
             body.Children.Add(Card(data));
         }
-        PrintSettings(print,work);
-        CoverSettings(print,work);
-        SourceSettings(print,work);
+        var appearance=Column(10);
+        var metadata=Column(8);
+        Identity(metadata,appearance,work,RefreshJacket);
         if (work.Editions.Count > 0)
         {
             body.Children.Add(Label("Edición anterior", 21));
@@ -860,7 +859,7 @@ public sealed partial class Studio
                     status.Text = "Edición anterior guardada";
                 })));
         }
-        var tabs=new TabControl{ItemsSource=new[]{new TabItem{Header="Datos editoriales",Content=form},new TabItem{Header="Impresión",Content=print}},SelectedIndex=printing?1:0};
+        var tabs=new TabControl{ItemsSource=new[]{new TabItem{Header="Datos editoriales",Content=form},new TabItem{Header="Cubierta y estilo",Content=appearance},new TabItem{Header="Créditos y derechos",Content=metadata}},SelectedIndex=0};
         coverPage.Children.Add(tabs);page.Content=new ScrollViewer{Content=SheetOf(coverPage,940)};
     }
 }

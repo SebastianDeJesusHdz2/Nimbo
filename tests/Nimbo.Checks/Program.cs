@@ -196,6 +196,57 @@ try
     var png = Path.Combine(root, "figura.png");
     File.WriteAllBytes(png, Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAzSURBVEhLY4ift+A/LTEDugC18agFBPGoBQTxqAUE8agFBPGoBQTxqAUE8agFBDHNLQAAbzffTAnMZXYAAAAASUVORK5CYII="));
     var image = shelf.AddImage(png);
+    {
+        var book100=new Work {Title="Prueba & edición",Type="Novela",Author="Ana",CoverImage=image,
+            Chapters=[new(){Title="El mar",PlainText="Sol & montaña <hoy>",Images=[image]},new(){Title="Fin",PlainText="Café"}]};
+        book100.Metadata["Edición"]="A & B";
+        book100.Publication.Credits=true;book100.Publication.Dedication="Para todos";
+        book100.Publication.CustomMargins=true;book100.Publication.Paper="Personalizado";
+        book100.Publication.PageNumbers=false;book100.CoverFont="Sans";
+        book100.Profiles["Prueba"]=new(book100.Publication,"Normal","Automática","Oliva");
+        var dir100=Path.Combine(root,"prueba100");Directory.CreateDirectory(dir100);
+        var package100=Path.Combine(dir100,"prueba.nimbo");
+        shelf.Pack(book100,package100);
+        var fresh100=new Shelf(Path.Combine(dir100,"otra"));
+        var copy100=fresh100.Unpack(package100);
+        Check(copy100.Id!=book100.Id && copy100.Profiles["Prueba"].Layout.Credits &&
+              File.ReadAllBytes(Path.Combine(fresh100.Media,copy100.CoverImage)).SequenceEqual(File.ReadAllBytes(png)),"paquete portátil");
+        fresh100.Save(copy100,0);
+        Check(fresh100.Uses(copy100.CoverImage).Single()==book100.Title,"referencias de imágenes");
+        fresh100.Checkpoint(copy100.Id,1,"Prueba");
+        copy100.Chapters[0].PlainText="Otro";
+        fresh100.RecoverSection(copy100,fresh100.History(copy100.Id).Single().Id,copy100.Chapters[0].Id);
+        Check(copy100.Chapters[0].PlainText==book100.Chapters[0].PlainText,"restaurar una sección");
+        fresh100.DailyBackup();fresh100.DailyBackup();
+        var day100=fresh100.RecoveryDates().Single();
+        Check(fresh100.RecoveryTitles(day100).ContainsKey(copy100.Id) && fresh100.RecoverWork(day100,copy100.Id).Id!=copy100.Id,"copia diaria");
+        fresh100.Backup(Path.Combine(dir100,"copia.zip"));
+        ZipFile.ExtractToDirectory(Path.Combine(dir100,"copia.zip"),dir100);
+        var recovered100=new Shelf(Path.Combine(dir100,"Biblioteca"));
+        Check(recovered100.History(copy100.Id).Count==1 && recovered100.Images().Count==1,"respaldo válido");
+        foreach(var ext100 in new[]{"docx","odt","txt","md","html","epub"})
+        {
+            var path100=Path.Combine(dir100,"prueba."+ext100);
+            Exchange.Write(book100,path100,shelf.Media,ext100);
+            if(ext100=="epub")
+            {
+                using var epub100=ZipFile.OpenRead(path100);
+                Check(epub100.Entries[0].FullName=="mimetype" && epub100.GetEntry("media/"+image)!=null,"EPUB con recursos");
+                foreach(var part100 in epub100.Entries.Where(e=>e.FullName.EndsWith(".xml")||e.FullName.EndsWith(".xhtml")||e.FullName.EndsWith(".opf")))
+                {
+                    using var stream100=part100.Open();
+                    System.Xml.Linq.XDocument.Load(stream100);
+                }
+            }
+            else
+            {
+                var imported100=Exchange.Read(path100);
+                Check(imported100.Chapters.Any(c=>c.PlainText.Contains("Sol & montaña <hoy>")) &&
+                      imported100.Chapters.Any(c=>c.PlainText.Contains("Café")),"intercambio "+ext100);
+            }
+        }
+        if(args.Contains("--pdf"))await Publisher.Export(book100,shelf.Media,Path.Combine(dir100,"prueba.pdf"),true,false,Environment.GetEnvironmentVariable("NIMBO_XELATEX"));
+    }
     var guide=Format.All.Single(f=>f.Name=="Novela").Create("El archivo de la sal");
     guide.Author="Nimbo";guide.GlossaryPaper="Bolsillo";
     var port=new Node{Name="Puerto Espejo",NodeKind="Lugar",Role="Puerto de invierno de las barcas de sal",Sections=new(){["Paisaje y clima"]="El canal se vacía con la marea. Una hilera de faroles marca el paso entre los bajos."},

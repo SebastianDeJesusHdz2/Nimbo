@@ -24,6 +24,7 @@ public sealed partial class Studio
         if (!insertOnly)
         {
             items.Add(new("Biblioteca","Ir a",Library));
+            items.Add(new("Fragmentos de la biblioteca","Recursos",async()=>await Guard(()=>TextResources())));
             items.Add(new("Biblioteca de recursos","Ir a",async()=>await Guard(()=>ShowResources())));
             items.Add(new("Preferencias","Ir a",Preferences));
             if (current is {} work)
@@ -109,6 +110,14 @@ public sealed partial class Studio
         editingCommands.Add(new("Cita","Insertar",()=>put("> ")));
         editingCommands.Add(new("Subapartado","Insertar",()=>put("### ")));
         editingCommands.Add(new("Lista","Insertar",()=>put("- ")));
+        editingCommands.Add(new("Enlace a obra, sección o ficha","Insertar",async()=>await Guard(()=>InsertReference(work,put))));
+        editingCommands.Add(new("Fragmentos y plantillas","Recursos",async()=>await Guard(()=>TextResources(put,draft.Active.SelectedText??""))));
+        editingCommands.Add(new("Buscar y reemplazar en la obra","Editar",async()=>await Guard(()=>SearchWork(work))));
+        editingCommands.Add(new("Duplicar sección","Editar",()=>DuplicateSection(work,section)));
+        editingCommands.Add(new("Nota privada de la sección","Editar",async()=>await Guard(async()=>{
+            var form=Column();var memo=new TextBox{Text=section.AuthorMemo,AcceptsReturn=true,MinHeight=220};form.Children.Add(memo);
+            if(await WorldForm("Nota privada",form,()=>true)){section.AuthorMemo=memo.Text??"";Changed();Editor();}
+        })));
         editingCommands.Add(new("Barra literal /","Insertar",()=>put("/")));
         toolbar.Children.Add(QuietAction("/ Bloques",async()=>await Guard(()=>ShowCommands(true))));
         foreach(var box in draft.Blocks)

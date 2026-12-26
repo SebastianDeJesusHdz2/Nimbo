@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Nimbo.Core;
 using Nimbo.Storage;
 
@@ -130,6 +131,8 @@ public sealed partial class Studio
             var memo=new TextBox {Text=card.Text,Watermark="Notas, contexto o descripción",AcceptsReturn=true,MinHeight=72,TextWrapping=TextWrapping.Wrap};
             var group=new TextBox {Text=card.Group,Watermark="Grupo de tarjetas"};
             form.Children.Add(kind);form.Children.Add(name);form.Children.Add(memo);form.Children.Add(group);
+            var tone=card.Tone;
+            Choice(form,"Color de tarjeta",["Azul","Oliva","Vino","Violeta","Cobre","Grafito"],tone,v=>tone=v);
             var dates=Column(6);
             var start=new TextBox {Text=card.Start,Watermark="Inicio · AAAA, AAAA-MM o AAAA-MM-DD"};
             var end=new TextBox {Text=card.End,Watermark="Fin opcional"};
@@ -159,7 +162,7 @@ public sealed partial class Studio
                     if(!string.IsNullOrWhiteSpace(end.Text) && string.CompareOrdinal(start.Text?.Trim(),end.Text.Trim().PadRight(10,'9'))>0)
                         throw new InvalidDataException("El inicio debe preceder al fin.");
                 }
-                card.Source=source;card.Title=title;card.Kind=type;card.Group=group.Text?.Trim()??"";card.Text=memo.Text??"";
+                card.Tone=tone;card.Source=source;card.Title=title;card.Kind=type;card.Group=group.Text?.Trim()??"";card.Text=memo.Text??"";
                 card.Start=dates.IsVisible?start.Text?.Trim()??"":"";
                 card.End=dates.IsVisible?end.Text?.Trim()??"":"";
                 card.Order=(int)(order.Value??0);
@@ -296,7 +299,7 @@ public sealed partial class Studio
                 int level=Level(card.Id),col=columns.GetValueOrDefault(level);
                 columns[level]=col+1;
                 view.Cards.Add(new WorldCard {Id=card.Id,Title=card.Title,Source=card.Source,Text=card.Text,
-                    Kind=card.Kind,Image=card.Image,X=col*295,Y=level*190});
+                    Kind=card.Kind,Tone=card.Tone,Image=card.Image,X=col*295,Y=level*190});
             }
         }
         var search=new TextBox {Watermark="Filtrar tarjetas o grupos",Width=190};
@@ -369,6 +372,13 @@ public sealed partial class Studio
         tools.Children.Add(QuietAction("−",()=>board.Zoom(.8,new Point(board.Bounds.Width/2,board.Bounds.Height/2))));
         tools.Children.Add(QuietAction("100 %",board.Reset));
         tools.Children.Add(QuietAction("+",()=>board.Zoom(1.25,new Point(board.Bounds.Width/2,board.Bounds.Height/2))));
+        tools.Children.Add(QuietAction("Encuadrar",board.Fit));
+        tools.Children.Add(QuietAction("PNG…",async()=>await Guard(async()=>{
+            var file=await StorageProvider.SaveFilePickerAsync(new(){Title="Guardar vista del universo",SuggestedFileName="Universo.png",DefaultExtension="png"});
+            if(file?.TryGetLocalPath() is not string path)return;
+            using var bitmap=new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize((int)board.Bounds.Width*2,(int)board.Bounds.Height*2),new Vector(192,192));
+            bitmap.Render(board);bitmap.Save(path);status.Text="Vista guardada · "+path;
+        })));
         var find=new ComboBox {ItemsSource=view.Cards.Select(Caption).ToArray(),PlaceholderText="Localizar…",MaxWidth=165};
         find.SelectionChanged+=(_,_)=>{if(find.SelectedIndex>=0){search.Text="";board.FocusCard(view.Cards[find.SelectedIndex]);}};
         tools.Children.Add(find);
