@@ -76,12 +76,12 @@ public sealed partial class Studio
             AttachedToVisualTree += (_, _) =>
             {
                 if (entry.Cover.Length == 0) return;
-                try { using var f = File.OpenRead(Path.Combine(media, Path.GetFileName(entry.Cover))); art = Bitmap.DecodeToWidth(f, 360); }
+                try { art = Studio.GetCachedBitmap(Path.Combine(media, Path.GetFileName(entry.Cover)),360); }
                 catch (IOException) { }
                 catch (ArgumentException) { }
                 InvalidateVisual();
             };
-            DetachedFromVisualTree += (_, _) => { art?.Dispose(); art = null; };
+            DetachedFromVisualTree += (_, _) => { art = null; };
         }
 
         internal void ShowFace(bool reverse) => Turn(Rest + (reverse ? Math.PI : 0));

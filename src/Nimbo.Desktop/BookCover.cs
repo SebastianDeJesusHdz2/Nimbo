@@ -28,12 +28,12 @@ internal sealed class BookCover : Control
         AttachedToVisualTree += (_, _) =>
         {
             if (entry.Cover.Length == 0) return;
-            try { using var f = File.OpenRead(Path.Combine(media, Path.GetFileName(entry.Cover))); art = Bitmap.DecodeToWidth(f, 360); }
+            try { art = Studio.GetCachedBitmap(Path.Combine(media, Path.GetFileName(entry.Cover)),360); }
             catch (IOException) { }
             catch (ArgumentException) { }
             InvalidateVisual();
         };
-        DetachedFromVisualTree += (_, _) => { art?.Dispose(); art = null; };
+        DetachedFromVisualTree += (_, _) => { art = null; };
         Avalonia.Automation.AutomationProperties.SetName(this, entry.Title);
         ToolTip.SetTip(this, entry.Title + " · Clic para abrir. Arrastra o usa las flechas para girar. Fin muestra la contraportada.");
     }

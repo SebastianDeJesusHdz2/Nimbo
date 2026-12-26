@@ -51,7 +51,8 @@ public sealed partial class Studio
         void AddText(string value,string ending,int start)
         {
             var box=new TextBox{Text=value,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,Watermark="Escribe aquí…",
-                FontSize=studio.WritingSize,FontFamily=studio.WritingFamily,LineHeight=studio.WritingSize*1.62,
+                FontSize=studio.WritingSize,FontFamily=studio.WritingFamily,LineHeight=studio.WritingSize*(studio.ReadPref("interlineado","Normal") switch{"Compacto"=>1.32,"Amplio"=>1.94,_=>1.62}),
+                LetterSpacing=studio.ReadPref("espaciado","Normal") switch{"Abierto"=>.6,"Muy abierto"=>1.2,_=>0},
                 Background=Brushes.Transparent,BorderThickness=new Thickness(0),Padding=new Thickness(5,8),MinHeight=46};
             Avalonia.Automation.AutomationProperties.SetName(box,"Texto del manuscrito");
             int position=blocks.Count;blocks.Add(box);endings.Add(ending);View.Children.Add(box);
@@ -61,6 +62,12 @@ public sealed partial class Studio
             box.GotFocus+=(_,_)=>Active=box;
             box.PropertyChanged+=(_,e)=>{
                 if(e.Property==TextBox.TextProperty){
+                    if(blocks.Count==1 && endings[0]==""){
+                        section.PlainText=box.Text??"";
+                        studio.Changed();
+                        Edited?.Invoke();
+                        return;
+                    }
                     var text=new StringBuilder();
                     for(int i=0;i<blocks.Count;i++)text.Append(blocks[i].Text).Append(endings[i]);
                     section.PlainText=text.ToString();studio.Changed();Edited?.Invoke();

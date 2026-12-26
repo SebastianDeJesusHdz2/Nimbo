@@ -29,7 +29,13 @@ Nimbo necesita las bibliotecas del escritorio, incluidas las de X11 o XWayland, 
 
 ![Manuscrito de una novela con texto e ilustraciones](docs/capturas/manuscrito.jpg)
 
-En una revista, elige un diseño visual para cada sección o configura hasta tres columnas, una imagen de apertura a todo lo ancho, el titular y el salto de página desde **Manuscrito → Hoja**.
+En **Revista → Manuscrito → Hoja → Mesa de revista** puedes probar doce diseños. Elige de una a cuatro columnas, ajusta la separación y la línea divisoria, añade antetítulo y firma o cambia la tipografía del titular. Inserta una imagen en el manuscrito y activa la foto a todo lo ancho para regular su altura máxima. Puedes copiar la composición de otra sección sin cambiar el texto ni los créditos. **Aplicar** confirma el diseño y **Cancelar** descarta el ensayo.
+
+![Mesa de revista de Nimbo Horizonte con el diseño Panorámica](docs/capturas/mesa-de-revista.png)
+
+**Ctrl + K** abre la búsqueda de comandos, obras o secciones según la pantalla. Escribe **/** al empezar una línea del manuscrito o pulsa **/ Bloques** para elegir una herramienta. Usa las flechas y pulsa Intro. Esc cancela la búsqueda. Para escribir una barra al inicio elige «Barra literal». La opción **Tabla** crea una tabla editable como texto a partir de celdas.
+
+En la biblioteca puedes elegir Portadas, Catálogo o Lista. **Preferencias** permite ajustar la madera de los estantes y usar los perfiles Ahorro, Equilibrado o Calidad. Estos perfiles cambian el número inicial de obras visibles y la resolución del fondo de la biblioteca. Ahorro también omite el desenfoque. El interlineado y el espaciado de escritura se aplican al editor. Revisa la vista previa de impresión para comprobar el PDF.
 
 ![Editor de revistas con selector visual de diseños y vista previa](docs/capturas/revista.jpg)
 
@@ -87,6 +93,7 @@ Resumen de las versiones etiquetadas y de las alfas documentadas en [el plan](do
 
 | Versión | Cambios principales |
 | --- | --- |
+| 0.8.0 | Horizonte · Mesa de revista, comandos, 23 bloques, tablas por celdas, cuatro temas nuevos y biblioteca con caché de miniaturas. |
 | 0.7.3 | TeX Live integrado para exportar sin conexión y revistas con nuevos formatos, tres columnas y aperturas ilustradas. |
 | 0.7.2 | Ajuste de las fichas de bolsillo ilustradas para evitar líneas huérfanas. |
 | 0.7.1 | Sumario completo de revista en lectura y PDF. |

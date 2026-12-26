@@ -305,9 +305,11 @@ public sealed partial class Studio
                 var btnCoverView = QuietAction(hasDedicatedCover ? "Portada" : "Primera hoja", () => { docPreviewMode = 1; renderPreviewNow?.Invoke(); });
                 var btnTocView = QuietAction(activeTpl.Style == "Libreta" ? "Índice" : "Contenido", () => { docPreviewMode = 2; renderPreviewNow?.Invoke(); });
 
+                var showProof = new ToggleSwitch { OnContent="Vista en vivo", OffContent="Vista previa", IsChecked=true };
                 var docPreviewHost = new ContentControl { HorizontalAlignment = HorizontalAlignment.Stretch };
                 renderPreviewNow = () =>
                 {
+                    if (showProof.IsChecked!=true) return;
                     btnSecView.Foreground = docPreviewMode == 0 ? Accent : Quiet;
                     btnCoverView.Foreground = docPreviewMode == 1 ? Accent : Quiet;
                     btnTocView.Foreground = docPreviewMode == 2 ? Accent : Quiet;
@@ -372,7 +374,12 @@ public sealed partial class Studio
                 DockPanel.SetDock(previewTabs, Dock.Right);
                 docHeader.Children.Add(previewTabs);
 
-                docHeader.Children.Add(Kicker($"Vista en vivo  ·  {work.Type}  ·  {activeTpl.Name}"));
+                docHeader.Children.Add(showProof);
+                showProof.IsCheckedChanged+=(_,_)=>{
+                    docPreviewHost.IsVisible=showProof.IsChecked==true;
+                    previewTabs.IsVisible=docPreviewHost.IsVisible;
+                    if(docPreviewHost.IsVisible) renderPreviewNow(); else docPreviewHost.Content=null;
+                };
 
                 var templateNames = format != null ? EditorialTemplate.For(format).Select(t => t.Name).ToArray() : [work.Template];
                 var docCard = Column(8);
@@ -397,7 +404,7 @@ public sealed partial class Studio
                             if (format != null)
                             {
                                 var tplObj = EditorialTemplate.Resolve(format, chosen);
-                                bool allBlank = work.Chapters.All(ch => string.IsNullOrWhiteSpace(ch.PlainText) && ch.Entries.Count == 0 && ch.Images.Count == 0 && string.IsNullOrWhiteSpace(ch.Detail) && string.IsNullOrWhiteSpace(ch.Summary));
+                                bool allBlank = work.Type!="Revista" && work.Chapters.All(ch => string.IsNullOrWhiteSpace(ch.PlainText) && ch.Entries.Count == 0 && ch.Images.Count == 0 && string.IsNullOrWhiteSpace(ch.Detail) && string.IsNullOrWhiteSpace(ch.Summary) && ch.Kicker=="" && ch.Byline=="" && ch.AuthorMemo=="");
                                 if (allBlank)
                                 {
                                     work.Chapters = tplObj.Create(format, work.Title).Chapters;
@@ -417,7 +424,7 @@ public sealed partial class Studio
                     };
                     fmtRow.Children.Add(tplCombo);
                     fmtRow.Children.Add(Label(EditorialTemplate.FormatGuidance(work.Type, activeTpl.Name), 12.5));
-                    docCard.Children.Add(fmtRow);
+                    docCard.Children.Add(new Expander{Header=activeTpl.Name+"   ·   Cambiar plantilla",Content=fmtRow,HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Stretch});
                 }
 
                 if(work.Type=="Revista"){
@@ -440,7 +447,8 @@ public sealed partial class Studio
                         button.Click+=(_,_)=>{layout.Apply(c);Changed();renderPreviewNow?.Invoke();};
                         gallery.Children.Add(button);
                     }
-                    docCard.Children.Add(Kicker("Diseño de esta sección"));docCard.Children.Add(gallery);
+                    docCard.Children.Add(Action("Abrir mesa de revista…",async()=>await Guard(()=>DesignSpread(c))));
+                    docCard.Children.Add(new Expander{Header="Diseños rápidos   ·   12 estilos",Content=gallery,Name="DisenosRapidos",HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Stretch});
                 }
                 docCard.Children.Add(docPreviewHost);
 
@@ -560,6 +568,7 @@ public sealed partial class Studio
             bar.Children.Add(bold);bar.Children.Add(italic);
             if(work.Type!="Presentación"){
                 var pageMenu=new MenuFlyout();
+                if(work.Type=="Revista")pageMenu.Items.Add(MenuAction("Mesa de revista…",async()=>await Guard(()=>DesignSpread(c))));
                 var frames=new MenuItem{Header="Marco de todo el documento"};
                 foreach(var frame in new[]{"Sin marco","Filete","Doble filete","Esquinas"})
                     frames.Items.Add(MenuAction(frame,()=>{work.FrameStyle=frame;Changed();renderPreviewNow?.Invoke();}));
@@ -582,6 +591,7 @@ public sealed partial class Studio
                     pageMenu.Items.Add(MenuAction("Una columna",()=>SetPage(1,c.DisplayHeadline,c.StartOnNewPage)));
                     pageMenu.Items.Add(MenuAction("Dos columnas",()=>SetPage(2,c.DisplayHeadline,c.StartOnNewPage)));
                     pageMenu.Items.Add(MenuAction("Tres columnas",()=>SetPage(3,c.DisplayHeadline,c.StartOnNewPage)));
+                    if(work.Type=="Revista")pageMenu.Items.Add(MenuAction("Cuatro columnas",()=>SetPage(4,c.DisplayHeadline,c.StartOnNewPage)));
                     pageMenu.Items.Add(MenuAction("Primera imagen a todo lo ancho",()=>{c.FullWidthLeadImage=true;Changed();renderPreviewNow?.Invoke();}));
                     pageMenu.Items.Add(MenuAction("Primera imagen en el flujo",()=>{c.FullWidthLeadImage=false;Changed();renderPreviewNow?.Invoke();}));
                     pageMenu.Items.Add(MenuAction("Titular grande",()=>SetPage(c.TextColumns,true,c.StartOnNewPage)));
@@ -659,6 +669,7 @@ public sealed partial class Studio
                 Changed();Editor();
             }
             bar.Children.Add(new Button{Content="Insertar  ▾",Flyout=insert,Background=Brushes.Transparent,BorderThickness=new Thickness(0)});
+            AddWritingTools(work,c,draft,bar,insert,Insert,InsertPictures);
             var pictures=new MenuFlyout();
             pictures.Items.Add(MenuAction(work.Type=="Presentación"?"Añadir a la diapositiva…":"Insertar donde escribo…",async()=>await Guard(()=>InsertPictures(false))));
             if(work.Type!="Presentación")pictures.Items.Add(MenuAction("Insertar varias en una fila…",async()=>await Guard(()=>InsertPictures(true))));
@@ -679,7 +690,12 @@ public sealed partial class Studio
             else if(work.Type=="CV")
                 body.Children.Add(Label("Texto libre o introducción de la sección (opcional si usas entradas estructuradas arriba)",13));
             body.Children.Add(draft.View);
-            var count=Label("",12);void Count(){var clean=System.Text.RegularExpressions.Regex.Replace(Illustrations.Marker().Replace(c.PlainText," "),@"\[\[(?:Página|Índice|Paleta:[^\]]+|Firmas:[^\]]+)\]\]"," ");var words=System.Text.RegularExpressions.Regex.Count(clean, @"[\p{L}\p{N}]+");count.Text=$"{words:N0} palabras   ·   {Math.Max(1,(int)Math.Ceiling(words/210d))} min de lectura";}Count();draft.Edited+=Count;body.Children.Add(count);
+            var count=Label("",12);void Count(){var clean=System.Text.RegularExpressions.Regex.Replace(Illustrations.Marker().Replace(c.PlainText," "),@"\[\[(?:Página|Índice|Paleta:[^\]]+|Firmas:[^\]]+)\]\]"," ");var words=System.Text.RegularExpressions.Regex.Count(clean, @"[\p{L}\p{N}]+");count.Text=$"{words:N0} palabras   ·   {Math.Max(1,(int)Math.Ceiling(words/210d))} min de lectura";}Count();
+            var counter=new DispatcherTimer {Interval=TimeSpan.FromMilliseconds(320)};
+            counter.Tick+=(_,_)=>{counter.Stop();Count();};
+            draft.Edited+=()=>{counter.Stop();counter.Start();};
+            count.DetachedFromVisualTree+=(_,_)=>{counter.Stop();previewTimer.Stop();};
+            body.Children.Add(count);
             if(c.Images.Count!=0 && !illustrated){
                 var assets=new Expander{Header=$"Ilustraciones de la sección  ·  {c.Images.Count}",HorizontalAlignment=HorizontalAlignment.Stretch};
                 void LoadAssets(){

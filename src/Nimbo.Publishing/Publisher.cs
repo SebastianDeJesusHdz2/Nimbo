@@ -1270,8 +1270,10 @@ public static class Publisher
                     var heading = Escape(chapter.Title);
                     bool isResumen = isReporte && chapter.Title.Equals("Resumen", StringComparison.OrdinalIgnoreCase);
                     bool isUnnumberedTail = isReporte && (chapter.Title.StartsWith("Conclusi", StringComparison.OrdinalIgnoreCase) || chapter.Title.StartsWith("Bibliograf", StringComparison.OrdinalIgnoreCase) || chapter.Title.StartsWith("Referencia", StringComparison.OrdinalIgnoreCase));
+                    if(work.Type=="Revista" && chapter.Kicker!="")
+                        tex.AppendLine(@"\par\noindent{\sffamily\small\bfseries\color{accent}"+Escape(chapter.Kicker.ToUpperInvariant())+@"}\par\nopagebreak");
                     if(chapter.DisplayHeadline && !novel){
-                        tex.AppendLine(@"\section*{\sffamily\Huge\bfseries\color{accent}"+heading+@"}\addcontentsline{toc}{section}{"+heading+@"}\noindent{\color{accent}\rule{\linewidth}{2pt}}\par");
+                        tex.AppendLine(@"\section*{"+(chapter.SerifHeadline?@"\rmfamily":@"\sffamily")+@"\Huge\bfseries\color{accent}"+heading+@"}\addcontentsline{toc}{section}{"+heading+@"}\noindent{\color{accent}\rule{\linewidth}{2pt}}\par");
                     }
                     else if (isLibreta)
                     {
@@ -1294,16 +1296,18 @@ public static class Publisher
                     if(work.Type=="Revista" && !chapter.DisplayHeadline)tex.AppendLine(@"\addcontentsline{toc}{section}{"+heading+"}");
                     if (work.Type=="Revista" && chapter.Detail!="")
                         tex.AppendLine(@"\par\smallskip\noindent{\large\itshape "+Escape(chapter.Detail)+@"\par}\medskip");
+                    if (work.Type=="Revista" && chapter.Byline!="")
+                        tex.AppendLine(@"\noindent{\small\sffamily\bfseries "+Escape(chapter.Byline)+@"}\par\medskip");
                     var used = new HashSet<int>();
                     if (chapter.HasLeadImage)
                     {
                         var opening = chapter.Images[0];
                         CopyImage(opening);
-                        tex.AppendLine(@"\begin{center}\includegraphics[width=\linewidth,height=.36\textheight,keepaspectratio]{media/"+opening+"}"+Caption(chapter.ImageCaptions.GetValueOrDefault(0))+@"\end{center}");
+                        tex.AppendLine(@"\begin{center}\includegraphics[width=\linewidth,height=."+chapter.PhotoPercent+@"\textheight,keepaspectratio]{media/"+opening+"}"+Caption(chapter.ImageCaptions.GetValueOrDefault(0))+@"\end{center}");
                         used.Add(0);
                     }
                     int columns = chapter.ColumnCount;
-                    if(columns>1)tex.AppendLine(@"\begin{multicols}{"+columns+@"}\raggedcolumns");
+                    if(columns>1)tex.AppendLine(@"\begingroup\setlength{\columnsep}{"+chapter.Gap+@"pt}\setlength{\columnseprule}{"+(chapter.ColumnRule?"0.4":"0")+@"pt}\begin{multicols}{"+columns+@"}\raggedcolumns");
                     if (work.Type == "Apuntes" && chapter.Detail != "")
                         tex.AppendLine(@"\par\smallskip\noindent\colorbox{accent!10}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\small{\bfseries\color{accent}Conceptos y preguntas}\par " + Paragraphs(chapter.Detail) + @"}}\par\smallskip");
                     else if (work.Type!="Revista" && chapter.Detail != "")
@@ -1355,7 +1359,7 @@ public static class Publisher
                         else
                             tex.AppendLine(@"\par\medskip\textit{" + Escape(chapter.Summary) + "}");
                     }
-                    if(columns>1)tex.AppendLine(@"\end{multicols}");
+                    if(columns>1)tex.AppendLine(@"\end{multicols}\endgroup");
                     if (isResumen && work.Publication.Contents && !reporteTocPrinted)
                     {
                         tex.AppendLine(@"\par\bigskip\tableofcontents\bigskip");
@@ -1378,9 +1382,15 @@ public static class Publisher
                 var referencesFile = Path.Combine(temp, "obra.aux");
                 string? previousReferences = null;
                 const int maximumPasses = 5;
-                for (int pass = 1; pass <= maximumPasses; pass++)
+                // Evita que el controlador interno de XeTeX interprete como orden una ruta con espacios.
+                // Las pasadas intermedias solo necesitan actualizar el índice y las referencias.
+                var executable=engine??"xelatex";
+                var driver=Path.Combine(Path.GetDirectoryName(executable)??"", "xdvipdfmx");
+                bool useXdv=OperatingSystem.IsLinux() && Path.IsPathRooted(executable)
+                    && Path.GetFileName(executable)=="xelatex" && File.Exists(driver);
+                async Task Compose(string program, params string[] args)
                 {
-                    var info = new ProcessStartInfo(engine ?? "xelatex") { WorkingDirectory = temp, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+                    var info = new ProcessStartInfo(program) { WorkingDirectory = temp, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
                     if (engine != null && Path.IsPathRooted(engine))
                     {
                         var bin = Path.GetDirectoryName(engine)!;
@@ -1389,19 +1399,25 @@ public static class Publisher
                         if (File.Exists(fontconfig)) info.Environment["FONTCONFIG_FILE"] = fontconfig;
                         if (File.Exists(Path.Combine(bin, "miktex.exe"))) info.ArgumentList.Add("--disable-installer");
                     }
-                    foreach (var arg in new[] { "-no-shell-escape", "-interaction=nonstopmode", "-halt-on-error", "obra.tex" }) info.ArgumentList.Add(arg);
+                    foreach(var arg in args) info.ArgumentList.Add(arg);
                     using var process = Process.Start(info) ?? throw new IOException("No se pudo iniciar XeLaTeX.");
                     var stdout = process.StandardOutput.ReadToEndAsync(); var stderr = process.StandardError.ReadToEndAsync();
                     using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
                     try { await process.WaitForExitAsync(timeout.Token); } catch (OperationCanceledException) { process.Kill(true); process.WaitForExit(); throw new TimeoutException("XeLaTeX superó tres minutos."); }
                     var log = await stdout + "\n" + await stderr;
-                    if (process.ExitCode != 0) throw new IOException(Path.GetFileNameWithoutExtension(engine??"xelatex")+": " + log[^Math.Min(900, log.Length)..]);
+                    if (process.ExitCode != 0) throw new IOException(Path.GetFileNameWithoutExtension(program)+": " + log[^Math.Min(900, log.Length)..]);
+                }
+                for (int pass = 1; pass <= maximumPasses; pass++)
+                {
+                    string[] options=["-no-shell-escape","-interaction=nonstopmode","-halt-on-error","obra.tex"];
+                    await Compose(executable, useXdv ? ["-no-pdf",..options] : options);
                     var references = File.Exists(referencesFile)?File.ReadAllText(referencesFile):"";
                     if (references == previousReferences) break;
                     if (pass == maximumPasses)
                         throw new IOException("La numeración del índice sigue cambiando. Revisa los saltos de página antes de imprimir.");
                     previousReferences = references;
                 }
+                if(useXdv) await Compose(driver,"-q","-E","-o","obra.pdf","obra.xdv");
                 File.Copy(Path.Combine(temp, "obra.pdf"), pending);
             }
             else ZipFile.CreateFromDirectory(temp, pending);

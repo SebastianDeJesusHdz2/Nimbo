@@ -280,6 +280,7 @@ public sealed record EditorialTemplate(string Name, string Style, string[] Secti
         "Propuesta" => "Dossier técnico o comercial con tabla de cliente/vigencia, alcance, entregables y presupuesto.",
         "Documento" => "Documento técnico o normativo con tabla de referencia, procedimientos, tablas y anexos.",
         "Presentación" => "Presentación panorámica 16:9 (960 × 540 pt) con 28 composiciones y auto-ajuste anti-desborde.",
+        "Revista" => "Compón cada sección en la mesa de revista. Ajusta titulares, fotografías y hasta cuatro columnas.",
         _ => "Manuscrito literario con portada y contraportada a hoja completa, índice de contenido y capítulos."
     };
 
@@ -350,7 +351,7 @@ public sealed record EditorialTemplate(string Name, string Style, string[] Secti
 
     public static string DetailLabel(string type) => type switch
     {
-        "Revista" => "Entradilla o firma",
+        "Revista" => "Entradilla",
         "Acta" => "Responsable y fecha límite",
         "CV" => "Periodo y ubicación",
         "Apuntes" => "Preguntas o conceptos clave",

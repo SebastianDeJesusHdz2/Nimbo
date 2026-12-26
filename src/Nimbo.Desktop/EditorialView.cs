@@ -108,7 +108,48 @@ public sealed partial class Studio
         var magazineFormat=Format.All.Single(f=>f.Name=="Revista");
         var magazine=EditorialTemplate.For(magazineFormat)[0].Create(magazineFormat,"La orilla");
         magazine.CoverImage=illustrated.Images[0];
+        var lead=magazine.Chapters[0];
+        lead.Title="Las luces del puerto";
+        lead.Kicker="Ciudades costeras";
+        lead.Byline="Texto y fotografía · Inés Salgado";
+        lead.Images.Add(illustrated.Images[0]);
+        lead.Detail="Una noche entre los muelles, las barcas y el mercado que despierta.";
+        lead.PlainText="Al caer el sol, la bahía se llena de faroles.\n\nEn la lonja ya preparan las mesas para la llegada de la primera barca.";
+        MagazineLayout.All.Single(x=>x.Name=="Panorámica").Apply(lead);
         Open(magazine,shelf.Save(magazine,0));Layout();
+        if(!editingCommands.Any(c=>c.Name=="Mesa de revista") || !editingCommands.Any(c=>c.Name=="Entrevista"))return Fail();
+        var commands=ShowCommands();
+        Layout();
+        var picker=OwnedWindows.Single(w=>w.Title=="Comandos");
+        picker.GetVisualDescendants().OfType<TextBox>().Single().Text="entrevista";
+        Layout();
+        if(picker.GetVisualDescendants().OfType<ListBox>().Single().ItemCount<1) return Fail();
+        picker.Close();
+        Layout();
+        if(!commands.IsCompletedSuccessfully)return Fail();
+        var design=DesignSpread(lead);
+        Layout();
+        var desk=OwnedWindows.Single(w=>w.Title=="Mesa de revista");
+        desk.UpdateLayout();
+        if(Environment.GetEnvironmentVariable("NIMBO_VIEW_SAMPLES") is string folder && desk.Content is Control content){
+            using var shot=new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize((int)content.Bounds.Width,(int)content.Bounds.Height));
+            shot.Render(content);
+            shot.Save(Path.Combine(folder,"Mesa-de-revista.png"));
+        }
+        desk.GetVisualDescendants().OfType<TextBox>().First().Text="Ensayo descartado";
+        Layout();
+        desk.Close(false);
+        Layout();
+        if(!design.IsCompletedSuccessfully)return Fail();
+        if(lead.Kicker!="Ciudades costeras")return Fail();
+        string? inserted=null;
+        var table=InsertTable(value=>inserted=value);
+        Layout();
+        var grid=OwnedWindows.Single(w=>w.Title=="Crear tabla");
+        grid.Close(true);Layout();
+        if(!table.IsCompletedSuccessfully || inserted==null || !inserted.Contains("|---|---|---|"))return Fail();
+        var galleryExpander=page.GetVisualDescendants().OfType<Expander>().Single(x=>x.Name=="DisenosRapidos");
+        galleryExpander.IsExpanded=true; Layout();
         if(!Visible("Fotoensayo") || !Visible("Noticias breves"))return Fail();
         var issuePages=BuildDocumentPages(magazine,680);
         if(issuePages[0].Label!="Portada" || issuePages.Count!=magazine.Chapters.Count+2 || issuePages[1].Label!="Contenido")return Fail();
@@ -166,6 +207,10 @@ public sealed partial class Studio
         }
         foreach(var book in books.Take(3))book.ShowJacket(true);
         Layout();Capture("Contraportadas");
+        File.WriteAllText(Config("vista"),"Lista");
+        Library();Layout();
+        if(!Visible("Bajo el hielo")) return Fail();
+        File.WriteAllText(Config("vista"),"Portadas");
         if(Environment.GetEnvironmentVariable("NIMBO_VERIFY_REAL_LIBRARY") is string realLib && Directory.Exists(realLib)){
             var realShelf=new Nimbo.Storage.Shelf(realLib);
             foreach(var entry in realShelf.List()){
@@ -202,7 +247,7 @@ public sealed partial class Studio
         box.SelectionChanged += (_, _) => { if (box.SelectedItem is string value) select(value); };
         parent.Children.Add(box); return box;
     }
-    static readonly string[] Tones = ["Océano", "Bosque", "Vino", "Grafito", "Aurora", "Porcelana"];
+    static readonly string[] Tones = ["Océano", "Bosque", "Vino", "Grafito", "Aurora", "Porcelana", "Medianoche", "Sakura", "Pergamino", "Tinta"];
     static readonly string[] Inks = ["Por formato", "Color de portada", "Petróleo", "Vino", "Oliva", "Grafito"];
     void WritingPreferences(StackPanel panel)
     {
@@ -212,9 +257,13 @@ public sealed partial class Studio
             var sample=new Border{Width=42,Height=23,Background=Brush.Parse(hex),CornerRadius=new CornerRadius(2),Margin=new Thickness(0,0,3,0)};
             ToolTip.SetTip(sample,hex);strip.Children.Add(sample);
         }
-        panel.Children.Add(strip);panel.Children.Add(Label("Adobe Color · "+palette.Source,12));
+        panel.Children.Add(strip);panel.Children.Add(Label(palette.Source,12));
         Choice(panel, "Tipografía de escritura", ["Literaria", "Sin serifas", "Monoespaciada"], ReadPref("letra", "Literaria"), v => Run(() => File.WriteAllText(Config("letra"), v)));
         Choice(panel, "Tamaño del texto", ["16", "18", "20", "22", "24"], ReadPref("cuerpo", "18"), v => Run(() => File.WriteAllText(Config("cuerpo"), v)));
+        Choice(panel, "Interlineado del editor", ["Compacto","Normal","Amplio"], ReadPref("interlineado","Normal"), v=>Run(()=>File.WriteAllText(Config("interlineado"),v)));
+        Choice(panel, "Espaciado entre letras", ["Normal","Abierto","Muy abierto"], ReadPref("espaciado","Normal"), v=>Run(()=>File.WriteAllText(Config("espaciado"),v)));
+        Choice(panel, "Madera de los estantes", ["Según paleta","Nogal","Abedul","Ébano"], ReadPref("material","Según paleta"), v=>Run(()=>File.WriteAllText(Config("material"),v)));
+        Choice(panel, "Calidad gráfica", ["Ahorro","Equilibrado","Calidad"], ReadPref("calidad","Equilibrado"), v=>Run(()=>File.WriteAllText(Config("calidad"),v)));
         Choice(panel, "Ancho de escritura", ["Estrecho", "Medio", "Amplio"], ReadPref("ancho", "Medio"), v => Run(() => File.WriteAllText(Config("ancho"), v)));
     }
     void PrintSettings(StackPanel panel, Work work)

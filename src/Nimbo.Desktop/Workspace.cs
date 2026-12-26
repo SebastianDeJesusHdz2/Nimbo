@@ -14,6 +14,7 @@ public sealed partial class Studio
 
     void Navigate(string active)
     {
+        editingCommands.Clear();
 
         masthead.IsVisible=true;var dock = new DockPanel();
         var nav = Column(6);
@@ -29,7 +30,7 @@ public sealed partial class Studio
             button.HorizontalAlignment=HorizontalAlignment.Stretch;button.Padding=new Thickness(1,9);
             button.Foreground=active==title?Accent:Foreground;
             button.Background=active==title?Sheet:Brushes.Transparent;button.BorderThickness=new Thickness(active==title?2:0,0,0,0);
-            button.BorderBrush=Accent;button.CornerRadius=new CornerRadius(2);
+            button.BorderBrush=Accent;button.CornerRadius=new CornerRadius(8);
             Avalonia.Automation.AutomationProperties.SetName(button,title);return button;
         }
         nav.Children.Add(Link("Biblioteca",Library));
@@ -79,6 +80,35 @@ public sealed partial class Studio
     static readonly Dictionary<(string Path, int Width, long Ticks), Bitmap> DecodedBitmaps = [];
     static readonly LinkedList<(string Path, int Width, long Ticks)> DecodedOrder = new();
     const int MaxCachedBitmaps = 64;
+    const long MaxBitmapBytes = 96L * 1024 * 1024;
+    static long bitmapBytes;
+    static long SizeOf(Bitmap bitmap) => 4L * bitmap.PixelSize.Width * bitmap.PixelSize.Height;
+
+    static Bitmap DecodeArtwork(string full,int width,long ticks)
+    {
+        Bitmap Decode() { using var source=File.OpenRead(full); return Bitmap.DecodeToWidth(source,width); }
+        if(width!=360) return Decode();
+        // Caché regenerable fuera de media. La biblioteca nunca depende de estos PNG.
+        var media=Path.GetDirectoryName(full)!;
+        var folder=Path.Combine(Path.GetDirectoryName(media)!,"miniaturas");
+        var key=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes($"{full}|{ticks}|{new FileInfo(full).Length}|{width}")));
+        var dest=Path.Combine(folder,key+".png");
+        if(File.Exists(dest)){
+            try { using var input=File.OpenRead(dest); return new Bitmap(input); }
+            catch(Exception e) when(e is IOException or ArgumentException or NotSupportedException) { }
+        }
+        var image=Decode();
+        var tmp=dest+"."+Guid.NewGuid().ToString("N");
+        try {
+            Directory.CreateDirectory(folder);
+            using(var stream=File.Create(tmp)) image.Save(stream);
+            File.Move(tmp,dest,true);
+        } catch(Exception e) when(e is IOException or UnauthorizedAccessException or NotSupportedException) {
+            try { File.Delete(tmp); } catch(IOException){} catch(UnauthorizedAccessException){}
+        }
+        return image;
+    }
 
     internal static Bitmap? GetCachedBitmap(string path, int width)
     {
@@ -87,7 +117,7 @@ public sealed partial class Studio
             var full = Path.GetFullPath(path);
             if (!File.Exists(full)) return null;
             long ticks = File.GetLastWriteTimeUtc(full).Ticks;
-            int bucketWidth = width <= 240 ? 240 : width <= 480 ? 480 : width <= 780 ? 780 : 1200;
+            int bucketWidth = width <= 240 ? 240 : width == 360 ? 360 : width <= 480 ? 480 : width <= 780 ? 780 : 1200;
             var key = (full, bucketWidth, ticks);
             lock (BitmapCacheLock)
             {
@@ -98,8 +128,7 @@ public sealed partial class Studio
                     return existing;
                 }
             }
-            using var source = File.OpenRead(full);
-            var decoded = Bitmap.DecodeToWidth(source, bucketWidth);
+            var decoded = DecodeArtwork(full,bucketWidth,ticks);
             lock (BitmapCacheLock)
             {
                 if (DecodedBitmaps.TryGetValue(key, out var race))
@@ -109,10 +138,13 @@ public sealed partial class Studio
                 }
                 DecodedBitmaps[key] = decoded;
                 DecodedOrder.AddLast(key);
-                while (DecodedOrder.Count > MaxCachedBitmaps)
+                bitmapBytes+=SizeOf(decoded);
+                while (DecodedOrder.Count > MaxCachedBitmaps || bitmapBytes > MaxBitmapBytes)
                 {
                     var oldest = DecodedOrder.First!.Value;
                     DecodedOrder.RemoveFirst();
+                    // Los controles visibles pueden conservar referencias al salir de la caché.
+                    bitmapBytes-=SizeOf(DecodedBitmaps[oldest]);
                     DecodedBitmaps.Remove(oldest);
                 }
                 return decoded;

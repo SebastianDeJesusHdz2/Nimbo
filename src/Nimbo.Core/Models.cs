@@ -66,7 +66,15 @@ public class Chapter : Extensible
     public string Detail { get; set; } = ""; public string Layout { get; set; } = "Texto"; public List<string> Images { get; set; } = []; public Dictionary<int,string> ImageLayouts { get; set; } = []; public string BodyStyle { get; set; } = "Normal";
     public List<ResumeEntry> Entries {get;set;}=[];
     public int TextColumns { get; set; } = 1;
-    [JsonIgnore] public int ColumnCount => Math.Clamp(TextColumns, 1, 3);
+    [JsonIgnore] public int ColumnCount => Math.Clamp(TextColumns, 1, 4);
+    public string Kicker { get; set; } = "";
+    public string Byline { get; set; } = "";
+    public bool SerifHeadline { get; set; }
+    public bool ColumnRule { get; set; }
+    public int ColumnGap { get; set; } = 18;
+    public int LeadHeight { get; set; } = 36;
+    [JsonIgnore] public int Gap => Math.Clamp(ColumnGap, 8, 32);
+    [JsonIgnore] public int PhotoPercent => Math.Clamp(LeadHeight, 15, 60);
     public bool FullWidthLeadImage { get; set; }
     [JsonIgnore] public bool HasLeadImage => FullWidthLeadImage && Images.Count > 0;
     public bool DisplayHeadline { get; set; }

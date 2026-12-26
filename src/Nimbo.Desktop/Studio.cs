@@ -37,12 +37,18 @@ public sealed partial class Studio : Window
         shelf=new Shelf(testLibrary??UserLibrary.OpenDirectory(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)));
         session = new(shelf);
         using(var icon=Avalonia.Platform.AssetLoader.Open(new Uri("avares://Nimbo.Desktop/Art/nimbo.png")))Icon=new WindowIcon(icon);
-        Title = "Nimbo"; Width = 1280; Height = 850;WindowState=WindowState.Maximized; MinWidth = 760; MinHeight = 540;
+        Title = "Nimbo · Horizonte"; Width = 1280; Height = 850;WindowState=WindowState.Maximized; MinWidth = 760; MinHeight = 540;
         Background = Brush.Parse("#141C23");
         var frame = new DockPanel();
         masthead.Width=86;masthead.Padding=new Thickness(5,18);masthead.BorderThickness=new Thickness(0,0,1,0);
         DockPanel.SetDock(masthead,Dock.Left);frame.Children.Add(masthead);page.Margin=new Thickness(20,16,20,0);
         var footer = Row(); footer.Margin=new Thickness(22,5);status.FontSize=12;footer.Children.Add(status); footer.Children.Add(updateButton);
+        footer.Children.Add(QuietAction("Ctrl + K   Comandos",async()=>await Guard(()=>ShowCommands())));
+        AddHandler(InputElement.KeyDownEvent, async (_,e)=>{
+            if(e.Key!=Key.K || e.KeyModifiers!=KeyModifiers.Control) return;
+            e.Handled=true;
+            await Guard(()=>ShowCommands());
+        },Avalonia.Interactivity.RoutingStrategies.Tunnel);
         DockPanel.SetDock(footer, Dock.Bottom); frame.Children.Add(footer);
         frame.Children.Add(page); Content = frame;
         timer.Tick += (_, _) => { timer.Stop(); TrySave(); };

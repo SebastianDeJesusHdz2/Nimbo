@@ -2536,7 +2536,8 @@ public sealed partial class Studio
             double currentWeight = 0;
             double maxWeight = (sIdx == 0 && needsInlineMastheadOnFirstSection) ? 13.5 : (isNovel ? 15.0 : 17.5);
 
-            if(section.HasLeadImage)maxWeight-=5;
+            if(section.HasLeadImage)maxWeight-=Math.Max(3,section.PhotoPercent/7);
+            if(work.Type=="Revista" && (section.Byline!="" || section.Kicker!=""))maxWeight-=2;
             if(work.Type=="Revista" && section.Detail!="")maxWeight-=2;
 
             foreach (var (w, factory) in allItems)
@@ -2584,6 +2585,8 @@ public sealed partial class Studio
 
                     if (capturedChunkIdx == 0)
                     {
+                        if (work.Type=="Revista" && section.Kicker!="")
+                            paper.Children.Add(new TextBlock { Text=section.Kicker.ToUpperInvariant(), FontSize=12, FontWeight=FontWeight.Bold, Foreground=accentBrush, TextWrapping=TextWrapping.Wrap });
                         if (isNovel)
                         {
                             var chapHeader = Column(4);
@@ -2613,7 +2616,7 @@ public sealed partial class Studio
                             paper.Children.Add(chapHeader);
                         }
                         else if(section.DisplayHeadline){
-                            paper.Children.Add(new TextBlock{Text=section.Title,FontSize=34,FontWeight=FontWeight.Bold,Foreground=accentBrush,TextWrapping=TextWrapping.Wrap});
+                            paper.Children.Add(new TextBlock{Text=section.Title,FontSize=34,FontFamily=section.SerifHeadline?HeadlineSerif:FontFamily.Default,FontWeight=FontWeight.Bold,Foreground=accentBrush,TextWrapping=TextWrapping.Wrap});
                             paper.Children.Add(new Border{Height=3,Background=accentBrush});
                         }
                         else if (work.Type == "Apuntes")
@@ -2661,10 +2664,12 @@ public sealed partial class Studio
                     {
                         if (work.Type=="Revista" && section.Detail!="")
                             paper.Children.Add(new TextBlock { Text=section.Detail, FontSize=17, FontStyle=FontStyle.Italic, Foreground=muted, TextWrapping=TextWrapping.Wrap });
+                        if (work.Type=="Revista" && section.Byline!="")
+                            paper.Children.Add(new TextBlock { Text=section.Byline, FontSize=13, FontWeight=FontWeight.SemiBold, Foreground=ink, TextWrapping=TextWrapping.Wrap });
                         if (section.HasLeadImage)
                         {
                             if (GetCachedBitmap(System.IO.Path.Combine(shelf.Media,System.IO.Path.GetFileName(section.Images[0])), decodeWidth) is {} photo)
-                                paper.Children.Add(new Image { Source=photo, Height=200, Stretch=Stretch.Uniform, HorizontalAlignment=HorizontalAlignment.Stretch });
+                                paper.Children.Add(new Image { Source=photo, Height=section.PhotoPercent*200d/36, Stretch=Stretch.Uniform, HorizontalAlignment=HorizontalAlignment.Stretch });
                             if (section.ImageCaptions.TryGetValue(0,out var caption) && caption!="")
                                 paper.Children.Add(new TextBlock { Text=caption, FontSize=12, FontStyle=FontStyle.Italic, Foreground=muted, TextAlignment=TextAlignment.Center, TextWrapping=TextWrapping.Wrap });
                         }
@@ -2672,15 +2677,20 @@ public sealed partial class Studio
 
                     if (section.ColumnCount>1){
                         int count=section.ColumnCount;
-                        var columns=new Grid{ColumnDefinitions=new ColumnDefinitions(string.Join(",",Enumerable.Repeat("*",count))),ColumnSpacing=18};
+                        var columns=new Grid{ColumnDefinitions=new ColumnDefinitions(string.Join(",",Enumerable.Repeat("*",count))),ColumnSpacing=section.Gap};
                         var stacks=new StackPanel[count];
                         for(int col=0;col<count;col++){
                             stacks[col]=Column(8);
                             Grid.SetColumn(stacks[col],col);
                             columns.Children.Add(stacks[col]);
+                            if (section.ColumnRule && col>0) {
+                                var rule=new Border{Width=1,Background=muted,Opacity=.55,HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(-section.Gap/2d,0,0,0)};
+                                Grid.SetColumn(rule,col);
+                                columns.Children.Add(rule);
+                            }
                         }
                         var blocks=chunkFactories.Select(build=>build()).ToList();
-                        double measure=((isNovel?520:680)-108-18*(count-1))/count;
+                        double measure=((isNovel?520:680)-108-section.Gap*(count-1))/count;
                         foreach(var block in blocks)block.Measure(new Size(measure,double.PositiveInfinity));
                         double remaining=blocks.Sum(b=>b.DesiredSize.Height+8);
                         int active=0;

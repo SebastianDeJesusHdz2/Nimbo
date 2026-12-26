@@ -5,6 +5,10 @@ namespace Nimbo.Desktop;
 internal sealed record EditionPalette(string Source,string Ink,string Binding,string Wood,string Foil,string Paper,string Detail)
 {
     public static EditionPalette For(string name)=>name switch{
+        "Medianoche"=>new("Horizonte · Medianoche","#191832","#343060","#514269","#BFB8FF","#E8E6FF","#827AD9"),
+        "Sakura"=>new("Horizonte · Sakura","#392532","#90365B","#90654F","#F7B7CB","#FFF0EF","#DE7598"),
+        "Pergamino"=>new("Horizonte · Pergamino","#392C21","#71492C","#9E7145","#EAC28D","#FFF2D8","#9B673D"),
+        "Tinta"=>new("Horizonte · Tinta","#101419","#23343D","#46413A","#D7E9ED","#F6FAF9","#799499"),
         "Bosque"=>new("Dining room of a canteen or cafeteria","#593E2E","#555934","#8C5B3E","#BF9B7A","#F2E6D8","#555934"),
         "Vino"=>new("color theme_Sabrina_07","#8C5C32","#A60321","#D9A577","#D97B66","#F2E9D8","#A60321"),
         "Aurora"=>new("Adobe Color · Triad","#0C5C60","#B93B8D","#796A0F","#F9DB2A","#26A6AC","#26A6AC"),

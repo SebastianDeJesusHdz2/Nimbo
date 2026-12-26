@@ -32,6 +32,8 @@ try
     var shelf = new Shelf(root);
     foreach (var format in Format.All)
     {
+        var blocks=WritingBlocks.For(format.Name);
+        Check(blocks.Length>=2 && blocks.All(b=>b.Content.Length>0 && b.Label.Length>0), "bloques de "+format.Name);
         var work = format.Create("Prueba de " + format.Name + " & 50%");
         work.Chapters[0].PlainText = "Acentos, ñ y **énfasis**.\nUna segunda línea.";
         var revision = shelf.Save(work, 0);
@@ -48,9 +50,22 @@ try
     Check(feature.TextColumns==2 && feature.DisplayHeadline && feature.StartOnNewPage,"diseño del reportaje");
     Check(issue.Chapters.Single(s=>s.Title=="Agenda").ColumnCount==3,"agenda de tres columnas");
     feature.PlainText="Al amanecer abren el puerto.\n\nDesde el faro se ve la plaza.";
+    var news=issue.Chapters.Single(s=>s.Title=="Agenda");
+    MagazineLayout.All.Single(l=>l.Name=="Gaceta").Apply(news);
+    news.Byline="María & Ana";
+    news.Kicker="Cultura";
+    news.PlainText="Primera nota.\n\nSegunda nota.\n\nTercera nota.\n\nCuarta nota.";
+    shelf.Save(issue,0);
+    var savedNews=shelf.Open(issue.Id).Work.Chapters.Single(c=>c.Id==news.Id);
+    Check(savedNews.ColumnCount==4 && savedNews.ColumnRule && savedNews.SerifHeadline && savedNews.Byline==news.Byline && savedNews.Gap==12,"persistencia del diseño Gaceta");
+    Check(new Chapter{TextColumns=99,ColumnGap=-1,LeadHeight=100}.PhotoPercent==60 && new Chapter{ColumnGap=-1}.Gap==8,"límites de composición");
+    var copyStyle=new Chapter{Title="Otra sección",PlainText="Mi texto",Byline="Inés"};
+    MagazineLayout.CopyStyle(news,copyStyle);
+    Check(copyStyle.Byline=="Inés" && copyStyle.PlainText=="Mi texto" && copyStyle.ColumnRule && copyStyle.ColumnCount==4,"copiar estilo preserva el contenido");
     var issueZip=Path.Combine(root,"revista.zip");
     await Publisher.Export(issue,shelf.Media,issueZip,false);
     using(var zip=ZipFile.OpenRead(issueZip)){using var magazineSource=new StreamReader(zip.GetEntry("obra.tex")!.Open());var text=magazineSource.ReadToEnd();
+        Check(text.Contains(@"\begin{multicols}{4}") && text.Contains(@"\columnseprule}{0.4pt}") && text.Contains(@"María \& Ana") && text.Contains("CULTURA"),"cuatro columnas y créditos en LaTeX");
         Check(text.Contains(@"\begin{multicols}{2}") && text.Contains("REVISTA") && text.Contains("Al amanecer"),"revista maquetada");}
     if(args.Contains("--pdf")){
         var sampleDir=Environment.GetEnvironmentVariable("NIMBO_SAMPLE_DIR")??root;
