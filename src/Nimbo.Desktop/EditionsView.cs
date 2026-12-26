@@ -86,7 +86,8 @@ public sealed partial class Studio
         page.Content=new ScrollViewer{Content=SheetOf(body,940)};
     }
 
-    void Publication()
+    void Publication()=>PublicationPage(0);
+    void PublicationPage(int selected)
     {
         if (!TrySave() || current is not {} work) return;
         Navigate("Publicar");
@@ -120,17 +121,19 @@ public sealed partial class Studio
         if (work.UseTexSource) checks.Children.Add(Label("La publicación usa la fuente LaTeX personalizada."));
         else foreach (var c in work.Chapters.Where(c=>string.IsNullOrWhiteSpace(c.Title)))
             checks.Children.Add(QuietAction("Revisar sección sin título",()=>{chapter=c;Editor();}));
-        body.Children.Add(Card(checks));
+        var review=Column();
+        review.Children.Add(Card(checks));
+        review.Children.Add(QuietAction("Guardar un borrador en el historial →",()=>Run(Editions)));
+        var output=Column();
         var actions=new WrapPanel();
-        actions.Children.Add(Action("Ajustes de impresión",PrintDesk));
+
         actions.Children.Add(Action("Vista previa y PNG",async()=>await Preview()));
         actions.Children.Add(Action("Exportar PDF…",async()=>await Export(true)));
-        actions.Children.Add(Action("Proyecto LaTeX…",async()=>await Export(false)));
-        if (work.IsNovel && work.Glossary.Count>0)
-            actions.Children.Add(Action("PDF del glosario…",async()=>await Export(true,true)));
+        output.Children.Add(Action("Proyecto LaTeX…",async()=>await Export(false)));
+        if(work.IsNovel)output.Children.Add(Action("Edición completa y fichas…",async()=>await Guard(CompleteEdition)));
         body.Children.Add(actions);
-        body.Children.Add(Card(Formats()));
-        body.Children.Add(QuietAction("Guardar un borrador en el historial →",()=>Run(Editions)));
+        output.Children.Add(Card(Formats()));
+        body.Children.Add(new TabControl{Name="PublicationTabs",ItemsSource=PublicationTabs(work,review,output),SelectedIndex=selected});
         page.Content=new ScrollViewer{Content=SheetOf(body,860)};
     }
 }

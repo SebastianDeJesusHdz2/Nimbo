@@ -23,6 +23,7 @@ public sealed partial class Studio
         var items = editingCommands.Where(c=>insertOnly || c.Category!="Planificar").ToList();
         if (!insertOnly)
         {
+            items.Add(new("Inicio","Ir a",Home));
             items.Add(new("Biblioteca","Ir a",Library));
             items.Add(new("Fragmentos de la biblioteca","Recursos",async()=>await Guard(()=>TextResources())));
             items.Add(new("Biblioteca de recursos","Ir a",async()=>await Guard(()=>ShowResources())));
@@ -32,7 +33,11 @@ public sealed partial class Studio
                 items.Add(new("Universo","Ir a",()=>UniversePage()));
                 items.Add(new("Historial de versiones","Obra",Editions));
                 items.Add(new("Centro de publicación","Publicar",Publication));
-                items.Add(new("Organizar · enlaces, metas y estadísticas","Ir a",Overview));
+                items.Add(new("Organizar · colección, etiquetas y enlaces","Ir a",Overview));
+                items.Add(new("Estadísticas y metas de escritura","Ir a",Statistics));
+                items.Add(new("Diseño · cubierta, colores y estilo","Ir a",Design));
+                items.Add(new("Configuración de página","Publicar",PrintDesk));
+                items.Add(new("Exportar a otros formatos","Publicar",()=>PublicationPage(3)));
                 items.Add(new("Manuscrito","Ir a",Editor));
                 items.Add(new("Ficha de la obra","Ir a",Details));
                 items.Add(new("Lectura","Ir a",()=>ReadSection(chapter)));

@@ -12,7 +12,7 @@ public sealed partial class Studio
     async Task ShowResources(Action<string>? use = null)
     {
         var body = new DockPanel { Margin = new Thickness(20) };
-        var dialog = new Window { Title="Recursos de la biblioteca", Width=780, Height=600,
+        var dialog = use==null ? this : new Window { Title="Recursos de la biblioteca", Width=780, Height=600,
             WindowStartupLocation=WindowStartupLocation.CenterOwner, Content=body, Background=Sheet };
         var top = Column(8);
         var search = new TextBox { Watermark="Buscar por nombre o etiqueta" };
@@ -20,6 +20,12 @@ public sealed partial class Studio
         var cards = new WrapPanel();
         var scroll = new ScrollViewer { Content=cards };
         if(!TrySave())return;
+        if(use==null)
+        {
+            Navigate("Recursos");page.Content=Label("Cargando recursos…");
+            var snippets=QuietAction("Fragmentos de texto…",async()=>await Guard(()=>TextResources()));
+            top.Children.Add(snippets);page.Content=body;
+        }
         var images = await Task.Run(shelf.Images);
         var favorites=new CheckBox{Content="Solo favoritas"};
         if (!IsVisible) return;
@@ -30,6 +36,7 @@ public sealed partial class Studio
             cards.Children.Clear();
             var matches=images.Where(i=>(favorites.IsChecked!=true || Organization.Tags(i.Labels).Contains("★")) && (i.Name+" "+i.Labels).Contains(search.Text??"",StringComparison.CurrentCultureIgnoreCase)).ToList();
             info.Text=$"{matches.Count} imágenes   ·   Los nombres y etiquetas se comparten entre obras.";
+            if(matches.Count==0)cards.Children.Add(Label(images.Count==0?"Importa imágenes para usarlas en tus obras.":"No se encontraron imágenes con estos filtros."));
             foreach (var image in matches.Take(limit))
             {
                 var group=Column(5); group.Width=220; group.Margin=new Thickness(0,0,12,16);
@@ -108,6 +115,6 @@ public sealed partial class Studio
         top.Children.Add(favorites);favorites.IsCheckedChanged+=(_,_)=>Render();
         search.TextChanged+=(_,_)=>Render();
         Render();
-        if (await dialog.ShowDialog<string?>(this) is {} key) use?.Invoke(key);
+        if (use!=null && await dialog.ShowDialog<string?>(this) is {} key) use?.Invoke(key);
     }
 }

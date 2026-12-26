@@ -1,5 +1,5 @@
 NIMBO · CONTINUIDAD DEL PROYECTO
-Base de partida · v1.0.0 Primera edición
+Base de partida · v1.0.1 Primera edición
 
 Nimbo es un estudio editorial de escritorio local para Windows y Linux. Mantener la escritura, la maquetación y la exportación PDF disponibles sin conexión. Priorizar la legibilidad, el rendimiento en obras grandes y la compatibilidad con bibliotecas anteriores. El historial publicado está en el README. Consultar docs/MANUAL.md para los flujos y las limitaciones de la versión estable.
 
@@ -23,8 +23,12 @@ Estado de la 1.0.0 · Primera edición
 • WritingDesk incluye fragmentos, duplicación, enlaces con texto visible, búsqueda global y notas. Revista permite estilo global y vista doble. Universo añade colores, encuadre y captura de la vista. Se puede plegar la barra y personalizar el acento.
 • Posibles ampliaciones, sin versión comprometida: maquetación libre por capas, lomo editable, tablas e imágenes nativas de Office, enlaces dinámicos en línea, corrector local, pestañas, recuperación automática de sesión no guardada, mapas geográficos e historial independiente de universos.
 
+Estado de la 1.0.1 · Navegación
+• Menú de grupos plegables, Inicio con obras recientes, Recursos integrado, Diseño y Estadísticas independientes. Ficha contiene datos y créditos. Organizar agrupa colección, favoritas, etiquetas y enlaces. Publicar muestra Revisión, Página, Composición, Exportar, Perfiles y LaTeX. Se conserva el formato de biblioteca de la 1.0.0.
+• El repositorio se puede clonar desde GitHub para retomar el desarrollo. En esta entrega se elimina la copia local al terminar, por petición del usuario. El entorno de desarrollo y las cachés no forman parte del AppImage.
+
 Desarrollo y entrega de cada versión
 • .NET 10, Avalonia, SQLite. Revisar src/Nimbo.Core, Nimbo.Application, Nimbo.Storage, Nimbo.Desktop y Nimbo.Publishing. Cambiar Directory.Build.props y la tabla del README. Usar bibliotecas temporales para las pruebas. Nunca sobrescribir los datos de NimboStudio/Biblioteca.
 • Ejecutar dotnet build -c Release, tests/Nimbo.Checks con --pdf y Nimbo.Desktop con --verify-ui y --verify-editors. Revisar .github/workflows/build.yml. Subir main y la etiqueta vX.Y.Z al repositorio SebastianDeJesusHdz2/Nimbo. Esperar las pruebas de ambos sistemas y comprobar el borrador de GitHub Releases.
 • Entregar siempre Nimbo-win-Setup.exe y Nimbo.AppImage x64 con .NET y TeX Live integrados. El instalador de menú de Linux es opcional. La aplicación debe abrir y exportar sin instalar SDK, TeX ni herramientas externas. Verificar los hashes y --verify-pdf-integrado con perfil aislado. Publicar los paquetes y metadatos de actualización juntos.
-• En la laptop de Sebastián reemplazar /home/sebas/Documentos/apps propias/Nimbo.AppImage por el ejecutable nuevo ya probado. Conservar respaldo en artifacts/respaldo del repositorio local, mantener permisos de ejecución y probar desde la ruta definitiva. No modificar Bazzite.
+• En la laptop de Sebastián reemplazar /home/sebas/Documentos/apps propias/Nimbo.AppImage por el ejecutable nuevo ya probado. Mantener permisos de ejecución y probar desde la ruta definitiva. No modificar Bazzite.

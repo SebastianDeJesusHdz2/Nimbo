@@ -68,7 +68,7 @@ public sealed partial class Studio : Window
             try { await updater.DownloadUpdatesAsync(update); if (TrySave()) updater.ApplyUpdatesAndRestart(update.TargetFullRelease); }
             finally { updateButton.IsEnabled = true; }
         });
-        ApplyTheme(); Library();
+        ApplyTheme(); Home();
     }
     static StackPanel Column(double spacing = 12) => new() { Spacing = spacing };
     static StackPanel Row() => new() { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 6) };

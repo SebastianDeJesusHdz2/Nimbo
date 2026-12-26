@@ -38,17 +38,18 @@ public sealed partial class Studio
             back.Children.Add(QuietAction("Quitar fondo",()=>{work.BackImage="";Changed();ShowBack();refresh();}));
         }
     }
-    void ExportScope(StackPanel panel,Work work)
+    void ExportScope(StackPanel panel,StackPanel output,Work work)
     {
         if(work.IsNovel){
             var include=new CheckBox{Content="Incluir contraportada en Lectura y PDF",IsChecked=work.Publication.BackCover};
             include.IsCheckedChanged+=(_,_)=>{ work.Publication.BackCover=include.IsChecked==true; Changed(); };
             panel.Children.Add(include);
         }
+        if(!work.IsNovel || work.Glossary.Count==0)return;
         var scope=new ComboBox{ItemsSource=work.IsNovel && work.Glossary.Count>0?new[]{"Manuscrito completo","Glosario completo","Elegir fichas…"}:new[]{work.IsNovel?"Manuscrito completo":"Documento completo"},SelectedIndex=0};
         var export=Row();export.Children.Add(scope);export.Children.Add(Action("Crear PDF…",async()=>{
             if(scope.SelectedIndex==2)await ChooseCards(work);else await Export(true,scope.SelectedIndex==1);
-        }));panel.Children.Add(export);
+        }));output.Children.Add(export);
     }
 
     void SourceSettings(StackPanel panel,Work work)
@@ -121,6 +122,6 @@ public sealed partial class Studio
             Changed();Refresh();status.Text=$"{added.Count} recursos adjuntados";
         })));
         Refresh();controls.Children.Add(resources);controls.Children.Add(QuietAction("Quitar recurso seleccionado",()=>{if(resources.SelectedItem is string key){work.TexResources.Remove(key);Changed();Refresh();}}));
-        panel.Children.Add(new Expander{Header="Proyecto LaTeX avanzado",Content=controls,HorizontalContentAlignment=HorizontalAlignment.Stretch});
+        panel.Children.Add(controls);
     }
 }

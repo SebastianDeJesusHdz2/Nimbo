@@ -16,40 +16,86 @@ public sealed partial class Studio
     {
         editingCommands.Clear();NavigateSidebar(active);
     }
+    readonly HashSet<string> collapsedGroups = [];
     void NavigateSidebar(string active)
     {
-
-        masthead.IsVisible=true;var dock = new DockPanel();
-        var compact=ReadPref("barra","Completa")=="Compacta";
-        masthead.Width=compact?54:86;
-        var nav = Column(compact?2:6);
-        var mark = Display("N",34);mark.FontStyle=FontStyle.Italic;mark.Foreground=Accent;
-        mark.HorizontalAlignment=HorizontalAlignment.Center;mark.Margin=new Thickness(0,0,0,20);
-        nav.Children.Add(mark);
-        nav.Children.Add(QuietAction(compact?"›":"‹",()=>Run(()=>{
+        masthead.IsVisible=true;
+        var dock = new DockPanel();
+        bool compact=ReadPref("barra","Completa")=="Compacta";
+        masthead.Width=compact?54:164;
+        masthead.Padding=new Thickness(compact?4:8,10);
+        var nav=Column(2);
+        var brand=new DockPanel {Margin=new Thickness(0,0,0,8)};
+        var toggle=QuietAction(compact?"›":"‹",()=>Run(()=>{
             File.WriteAllText(Config("barra"),compact?"Completa":"Compacta");NavigateSidebar(active);
-        })));
-        Button Link(string title, Action go)
+        }));
+        toggle.HorizontalAlignment=HorizontalAlignment.Center;
+        ToolTip.SetTip(toggle,compact?"Mostrar nombres":"Solo iconos");
+        DockPanel.SetDock(toggle,Dock.Right);brand.Children.Add(toggle);
+        if(!compact)
         {
-            var face=Column(5);face.HorizontalAlignment=HorizontalAlignment.Center;
-            face.Children.Add(Glyph(title,20));
-            var label=Label(title,10);label.HorizontalAlignment=HorizontalAlignment.Center;if(!compact)face.Children.Add(label);
-            var button=Action(title,go);button.Content=face;ToolTip.SetTip(button,title);button.Name="Nav"+title;button.HorizontalContentAlignment=HorizontalAlignment.Center;
-            button.HorizontalAlignment=HorizontalAlignment.Stretch;button.Padding=new Thickness(1,9);
-            button.Foreground=active==title?Accent:Foreground;
-            button.Background=active==title?Sheet:Brushes.Transparent;button.BorderThickness=new Thickness(active==title?2:0,0,0,0);
-            button.BorderBrush=Accent;button.CornerRadius=new CornerRadius(8);
-            Avalonia.Automation.AutomationProperties.SetName(button,title);return button;
+            var mark=Display("Nimbo",25);mark.FontStyle=FontStyle.Italic;mark.Foreground=Accent;mark.Margin=new Thickness(10,0,0,0);
+            brand.Children.Add(mark);
         }
-        nav.Children.Add(Link("Biblioteca",Library));
-        if(current!=null){
-            nav.Children.Add(Link("Manuscrito",Editor));nav.Children.Add(Link("Lectura",()=>ReadSection(chapter)));
-            if(current.IsNovel)nav.Children.Add(Link("Glosario",()=>Glossary(null)));
-            nav.Children.Add(Link("Ficha",Details));
-            nav.Children.Add(Link("Organizar",()=>Run(Overview)));
-            nav.Children.Add(Link("Universo",()=>Run(()=>UniversePage())));
-            nav.Children.Add(Link("Historial",()=>Run(Editions)));
-            nav.Children.Add(Link("Publicar",()=>Run(Publication)));
+        DockPanel.SetDock(brand,Dock.Top);dock.Children.Add(brand);
+        Button Link(string title,Action go)
+        {
+            var face=Row();face.Margin=new Thickness(0);face.Spacing=10;
+            face.Children.Add(Glyph(title,17));
+            if(!compact)face.Children.Add(Label(title,13));
+            var button=Action(title,()=>Run(go));button.Content=face;
+            ToolTip.SetTip(button,title);button.Name="Nav"+title;
+            button.HorizontalContentAlignment=compact?HorizontalAlignment.Center:HorizontalAlignment.Left;
+            button.HorizontalAlignment=HorizontalAlignment.Stretch;
+            button.Padding=new Thickness(compact?2:9,6);
+            button.Foreground=active==title?Accent:Foreground;
+            button.Background=active==title?Sheet:Brushes.Transparent;
+            button.BorderThickness=new Thickness(active==title?2:0,0,0,0);
+            button.BorderBrush=Accent;button.CornerRadius=new CornerRadius(5);
+            Avalonia.Automation.AutomationProperties.SetName(button,title);
+            return button;
+        }
+        void Group(string name,params Button[] buttons)
+        {
+            if(compact)
+            {
+                nav.Children.Add(Rule(Edge));
+                foreach(var b in buttons)nav.Children.Add(b);
+                return;
+            }
+            if(buttons.Any(b=>b.Name=="Nav"+active))collapsedGroups.Remove(name);
+            var links=Column(1);
+            foreach(var b in buttons)links.Children.Add(b);
+            var heading=Kicker("");heading.FontSize=10;
+            void Refresh()
+            {
+                links.IsVisible=!collapsedGroups.Contains(name);
+                heading.Text=(links.IsVisible?"−   ":"+   ")+name.ToUpperInvariant();
+            }
+            var section=QuietAction(name,()=>{
+                if(!collapsedGroups.Add(name))collapsedGroups.Remove(name);
+                Refresh();
+            });
+            section.Content=heading;section.Padding=new Thickness(6,4);section.MinHeight=24;
+            section.HorizontalAlignment=HorizontalAlignment.Stretch;section.HorizontalContentAlignment=HorizontalAlignment.Left;
+            section.Margin=new Thickness(0,4,0,0);
+            Refresh();nav.Children.Add(section);nav.Children.Add(links);
+        }
+        Group("Biblioteca",Link("Inicio",Home),Link("Biblioteca",Library),
+            Link("Recursos",async()=>await Guard(()=>ShowResources())));
+        if(current is {} work)
+        {
+            Group("Documento",Link("Manuscrito",Editor),Link("Lectura",()=>ReadSection(chapter)),
+                Link("Ficha",Details),Link("Diseño",Design),Link("Organizar",Overview));
+            var tools=new List<Button>();
+            if(work.IsNovel)tools.Add(Link("Glosario",()=>Glossary(null)));
+            if(work.Type=="Revista" && chapter is {} article)
+                tools.Add(Link("Mesa de revista",async()=>await Guard(()=>DesignSpread(article))));
+            tools.Add(Link("Universo",()=>UniversePage()));
+            tools.Add(Link("Estadísticas",Statistics));
+            tools.Add(Link("Historial",Editions));
+            Group("Herramientas",tools.ToArray());
+            Group("Publicación",Link("Publicar",Publication));
         }
         var prefs=Link("Preferencias",Preferences);DockPanel.SetDock(prefs,Dock.Bottom);dock.Children.Add(prefs);
         dock.Children.Add(new ScrollViewer{Content=nav});
@@ -58,6 +104,11 @@ public sealed partial class Studio
     static Control Glyph(string name,double size)
     {
         var path=name switch{
+            "Inicio"=>"M3 11 L12 3 L21 11 V21 H15 V14 H9 V21 H3 Z",
+            "Diseño"=>"M4 16 L16 4 L20 8 L8 20 H4 Z M13 7 L17 11",
+            "Mesa de revista"=>"M3 4 H21 V20 H3 Z M12 4 V20 M6 9 H9 M6 13 H9 M15 9 H18",
+            "Recursos"=>"M3 4 H21 V20 H3 Z M3 17 L9 11 L14 16 L17 13 L21 17 M15 8 H17 V10 H15 Z",
+            "Organizar"=>"M3 6 H8 L10 9 H21 V20 H3 Z M3 11 H21",
             "Biblioteca"=>"M3 4 L6 4 L6 20 L3 20 Z M9 4 H12 V20 H9 Z M14 5 L17 4 L21 19 L18 20 Z",
             "Manuscrito"=>"M4 20 L5 15 L17 3 L21 7 L9 19 Z M6 15 L10 18 M15 5 L19 9",
             "Lectura"=>"M12 6 Q7 3 2 5 L2 19 Q7 17 12 20 Q17 17 22 19 L22 5 Q17 3 12 6 L12 20",
@@ -65,7 +116,7 @@ public sealed partial class Studio
             "Universo"=>"M4 6 H9 V11 H4 Z M15 14 H20 V19 H15 Z M9 9 L15 16 M15 4 H20 V9 H15 Z M9 7 H15",
             "Historial"=>"M3 11 A9 9 0 1 1 5 18 M3 5 V11 H9 M12 7 V12 L16 15",
             "Publicar"=>"M4 14 V20 H20 V14 M12 16 V3 M6 9 L12 3 L18 9",
-            "Organizar"=>"M4 18 V12 H7 V18 Z M10 18 V5 H13 V18 Z M16 18 V9 H19 V18 Z",
+            "Estadísticas"=>"M4 18 V12 H7 V18 Z M10 18 V5 H13 V18 Z M16 18 V9 H19 V18 Z",
             "Ficha"=>"M4 5 H20 V19 H4 Z M8 10 H11 M8 14 H16",
             _=>"M3 6 H12 M16 6 H21 M3 12 H6 M10 12 H21 M3 18 H14 M18 18 H21 M12 3 V9 H16 V3 Z M6 9 V15 H10 V9 Z M14 15 V21 H18 V15 Z"
         };

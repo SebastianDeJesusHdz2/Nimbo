@@ -25,6 +25,18 @@ public sealed partial class Studio
         body.Children.Add(Kicker("Organizar   /   " + work.Type));
         body.Children.Add(Display(work.Title, 32));
         Classification(body, work);
+        Field(body,"Colección",work.CollectionId,v=>work.CollectionId=v);
+        body.Children.Add(Card(Connections(work)));
+        page.Content=new ScrollViewer{Content=SheetOf(body,900)};
+    }
+
+    void Statistics()
+    {
+        if(!TrySave() || current is not {} work)return;
+        Navigate("Estadísticas");
+        var body=Column(14);
+        body.Children.Add(Kicker("Estadísticas   /   "+work.Type));
+        body.Children.Add(Display(work.Title,32));
 
         var sections = WorldModel.Ordered(work).Select(c => (Section:c, Words:Organization.Words(c.PlainText))).ToList();
         var total = sections.Sum(s => s.Words);
@@ -72,7 +84,6 @@ public sealed partial class Studio
         }
         stats.Children.Add(week);
         body.Children.Add(Card(stats));
-        body.Children.Add(Card(Connections(work)));
         body.Children.Add(Kicker("Palabras por sección   /   Abrir en manuscrito"));
         foreach (var (section,count) in sections)
         {

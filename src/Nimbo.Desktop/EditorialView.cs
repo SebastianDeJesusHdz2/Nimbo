@@ -43,6 +43,11 @@ public sealed partial class Studio
         town.Background="Puerto de canales estrechos al pie de los invernaderos.";botanist.Age="32 años";botanist.Pinned=true;
         novel.Glossary.AddRange([town,botanist,new Node{Name="Casa de cristal",NodeKind="Lugar",ParentId=town.Id,Background="Invernadero orientado al este."}]);Open(novel,shelf.Save(novel,0));Layout();
         if(!Visible("Índice del manuscrito") || Icon==null || !masthead.GetVisualDescendants().OfType<Button>().Any(b => b.Name == "NavGlosario"))return Fail();
+        File.WriteAllText(Config("barra"),"Compacta");
+        NavigateSidebar("Manuscrito");Layout();
+        if(masthead.Width!=54 || editingCommands.Count==0)return Fail();
+        File.WriteAllText(Config("barra"),"Completa");
+        NavigateSidebar("Manuscrito");Layout();
         var sampleWorld=new Universe {Name="Puerto de Lumbre",Works=[novel.Id,test.Id],Cards=[
             new(){Id="a",Title="Inés",Kind="Personaje",Source=new(novel.Id,"",botanist.Id),X=60,Y=60},
             new(){Id="b",Title="El faro",Kind="Lugar",X=460,Y=60},
@@ -69,12 +74,25 @@ public sealed partial class Studio
         Details();Layout();
         var identity=page.GetVisualDescendants().OfType<TabControl>().First();
         if(identity.Items.OfType<TabItem>().Any(t=>t.Header?.ToString()=="Impresión"))return Fail();
-        identity.SelectedIndex=1;Layout();Capture("Cubierta");
+        if(identity.Items.OfType<TabItem>().Any(t=>t.Header?.ToString()=="Cubierta y estilo"))return Fail();
+        Design();Layout();Capture("Cubierta");
+        if(!Visible("Diseño de la obra"))return Fail();
         PrintDesk();Layout();Capture("Impresión");
         if(!Visible("Diseño de publicación"))return Fail();
         Publication();Layout();Capture("Publicación");
+        var publishing=page.GetVisualDescendants().OfType<TabControl>().Single(t=>t.Name=="PublicationTabs");
+        if(!publishing.Items.OfType<TabItem>().Select(t=>t.Header?.ToString()).SequenceEqual(
+            new[]{"Revisión","Página","Composición","Exportar","Perfiles","LaTeX"}))return Fail();
+        foreach(var tab in new[]{2,3,4,5}){publishing.SelectedIndex=tab;Layout();}
+        if(!Visible("Fuente LaTeX"))return Fail();
         Overview();Layout();Capture("Organizar");
-        if (!Visible("Etiquetas separadas por comas") || !Visible("Meta de la obra")) return Fail();
+        if(!Visible("Etiquetas separadas por comas") || Visible("Meta de la obra"))return Fail();
+        Statistics();Layout();Capture("Estadísticas");
+        if(!Visible("Meta de la obra"))return Fail();
+        Home();Layout();Capture("Inicio");
+        if(!Visible("Continuar escribiendo") || page.GetVisualDescendants().OfType<BookCover>().Count()!=1)return Fail();
+        foreach(var name in new[]{"Inicio","Biblioteca","Recursos","Diseño","Ficha","Estadísticas","Publicar"})
+            if(!masthead.GetVisualDescendants().OfType<Button>().Any(b=>b.Name=="Nav"+name))return Fail();
         Follow(new(test.Id,test.Chapters[0].Id));Layout();
         if (current?.Id!=test.Id || chapter?.Id!=test.Chapters[0].Id) return Fail();
         var savedNovel=shelf.Open(novel.Id);
@@ -249,7 +267,7 @@ public sealed partial class Studio
         }
         Library();Layout();Capture("Estantería");
         var books=page.GetVisualDescendants().OfType<BookCover>().ToArray();
-        if(books.Length<10 || !page.GetVisualDescendants().OfType<Button>().Any(b=>b.Name=="MiniDocumento"))return Fail();
+        if(books.Length!=shelf.List().Count(e=>e.Type is "Novela" or "Historia") || !page.GetVisualDescendants().OfType<Button>().Any(b=>b.Name=="MiniDocumento"))return Fail();
         if(!page.GetVisualDescendants().OfType<Button>().Any(b=>b.Name=="MiniDiapositiva"))return Fail();
         var sheets=page.GetVisualDescendants().OfType<TurningSheet>().ToArray();
         if(sheets.Select(s=>s.Tag as string).Distinct().Count()<9)return Fail();
@@ -327,28 +345,28 @@ public sealed partial class Studio
         Choice(panel, "Calidad gráfica", ["Ahorro","Equilibrado","Calidad"], ReadPref("calidad","Equilibrado"), v=>Run(()=>{File.WriteAllText(Config("calidad"),v); SetBitmapBudget(v);}));
         Choice(panel, "Ancho de escritura", ["Estrecho", "Medio", "Amplio"], ReadPref("ancho", "Medio"), v => Run(() => File.WriteAllText(Config("ancho"), v)));
     }
-    void PrintSettings(StackPanel panel, Work work)
+    void PrintSettings(StackPanel panel, StackPanel composition, Work work)
     {
         panel.Children.Add(Display("Diseño de publicación", 22));
         var format = Format.All.FirstOrDefault(f => f.Name == work.Type);
         if (format != null && !work.IsNovel)
         {
             var options = EditorialTemplate.For(format);
-            Choice(panel, "Estilo de la plantilla", options.Select(t => t.Name).ToArray(), work.Template, v => { work.Template = v; work.DocumentStyle=""; Changed(); });
+            Choice(composition, "Estilo de la plantilla", options.Select(t => t.Name).ToArray(), work.Template, v => { work.Template = v; work.DocumentStyle=""; Changed(); });
         }
         if (work.Type != "Presentación") Choice(panel, "Tamaño de página", work.IsNovel?["A4","Carta","A5","Bolsillo","A6","Oficio","Personalizado"]:["A4","Carta","A5","A6","Oficio","Personalizado"], work.Publication.Paper, v => { work.Publication.Paper = v; Changed(); });
-        Choice(panel, "Tinta de títulos", Inks, work.PrintAccent == "" ? Inks[0] : work.PrintAccent, v => { work.PrintAccent = v; Changed(); });
+        panel.Children.Add(QuietAction("Ajustar colores y cubierta en Diseño →",Design));
         if (work.Type != "Presentación")
         {
             Choice(panel, "Interlineado impreso", ["Normal", "Abierto", "Amplio"], work.PrintSpacing, v => { work.PrintSpacing = v; Changed(); });
             Choice(panel, "Sangría de párrafo", ["Automática", "Sin sangría", "5 mm", "8 mm"], work.PrintIndent, v => { work.PrintIndent = v; Changed(); });
-            Choice(panel, "Encabezado de páginas", ["Automático", "Sin encabezado"], work.Publication.RunningHead == "Sin encabezado" ? "Sin encabezado" : "Automático", v => { work.Publication.RunningHead = v; Changed(); });
-            var toc = new CheckBox { Content = "Incluir índice de contenido (Table of Contents)", IsChecked = work.Publication.Contents };
-            toc.IsCheckedChanged += (_, _) => { work.Publication.Contents = toc.IsChecked == true; Changed(); }; panel.Children.Add(toc);
+            Choice(composition, "Encabezado de páginas", ["Automático", "Sin encabezado"], work.Publication.RunningHead == "Sin encabezado" ? "Sin encabezado" : "Automático", v => { work.Publication.RunningHead = v; Changed(); });
+            var toc = new CheckBox { Content = "Incluir índice de contenido", IsChecked = work.Publication.Contents };
+            toc.IsCheckedChanged += (_, _) => { work.Publication.Contents = toc.IsChecked == true; Changed(); }; composition.Children.Add(toc);
             var pgNums = new CheckBox { Content = "Numerar páginas al pie", IsChecked = work.Publication.PageNumbers };
-            pgNums.IsCheckedChanged += (_, _) => { work.Publication.PageNumbers = pgNums.IsChecked == true; Changed(); }; panel.Children.Add(pgNums);
+            pgNums.IsCheckedChanged += (_, _) => { work.Publication.PageNumbers = pgNums.IsChecked == true; Changed(); }; composition.Children.Add(pgNums);
         }
-        panel.Children.Add(Action("Vista previa de impresión", async () => await Preview()));
+
     }
     bool composing;
     async Task Preview(bool glossary = false, string? nodeId = null, IReadOnlySet<string>? selection = null) => await Guard(async () =>

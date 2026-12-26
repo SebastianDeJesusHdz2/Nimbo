@@ -19,7 +19,7 @@ public sealed partial class Studio
         panel.Children.Add(row);
     }
 
-    void Identity(StackPanel data,StackPanel style,Work work,Action jacket)
+    void Identity(StackPanel data,Work work)
     {
         data.Children.Add(Kicker("Identidad editorial"));
         Field(data,"Género",work.Genre,s=>work.Genre=s);
@@ -34,6 +34,9 @@ public sealed partial class Studio
             if(key.Length==0 || standard.Contains(key)||!work.Metadata.TryAdd(key,""))return;
             Field(data,key,"",v=>work.Metadata[key]=v).Focus();custom.Text="";Changed();
         }));
+    }
+    void Appearance(StackPanel style,Work work,Action jacket)
+    {
         var preview=new ContentControl();
         bool back=false;
         void Render()
@@ -97,15 +100,12 @@ public sealed partial class Studio
     }
 
     static Publication CloneLayout(Publication p)=>JsonSerializer.Deserialize<Publication>(JsonSerializer.Serialize(p))!;
-    void PrintDesk()
+    void PrintDesk()=>PublicationPage(1);
+    TabItem[] PublicationTabs(Work w,StackPanel review,StackPanel output)
     {
-        if(!TrySave() || current is not {} w)return;
-        Navigate("Publicar");
-        var body=Column();body.Children.Add(QuietAction("← Centro de publicación",Publication));
-        body.Children.Add(Display("Impresión y composición",32));
         var layout=Column();var extras=Column();var source=Column();var profiles=Column();
         var p=w.Publication;
-        PrintSettings(layout,w);
+        PrintSettings(layout,extras,w);
         if(w.Type!="Presentación")
         {
             void Toggle(StackPanel group,string name,bool value,Action<bool> assign)
@@ -129,24 +129,30 @@ public sealed partial class Studio
                 Field(extras,"Dedicatoria opcional",p.Dedication,v=>p.Dedication=v,true);
             }
         }
-        ExportScope(extras,w);
+        ExportScope(extras,output,w);
         SourceSettings(source,w);
+        if(w.Type=="Presentación")extras.Children.Add(Label("El formato de las diapositivas se ajusta en Manuscrito. La presentación utiliza páginas 16:9."));
+
         var name=new TextBox{Watermark="Nombre del perfil de esta obra"};
         profiles.Children.Add(name);
         profiles.Children.Add(Action("Guardar perfil nuevo",()=>{
             var key=name.Text?.Trim()??"";
             if(key=="" || w.Profiles.ContainsKey(key)){status.Text="Elige un nombre nuevo.";return;}
             w.Profiles[key]=new(CloneLayout(p),w.PrintSpacing,w.PrintIndent,w.PrintAccent);
-            Changed();PrintDesk();
+            Changed();PublicationPage(4);
         }));
         foreach(var (key,profile) in w.Profiles)
             profiles.Children.Add(Action("Aplicar · "+key,()=>{
                 w.Publication=CloneLayout(profile.Layout);w.PrintSpacing=profile.Spacing;w.PrintIndent=profile.Indent;w.PrintAccent=profile.Ink;
-                Changed();PrintDesk();
+                Changed();PublicationPage(4);
             }));
-        body.Children.Add(new TabControl {ItemsSource=new[]{
-            new TabItem{Header="Página",Content=layout},new TabItem{Header="Composición",Content=extras},
-            new TabItem{Header="Perfiles",Content=profiles},new TabItem{Header="LaTeX",Content=source}}});
-        page.Content=new ScrollViewer{Content=SheetOf(body,900)};
+        return [
+            new TabItem{FontSize=15,Padding=new Thickness(6),Header="Revisión",Content=review},
+            new TabItem{FontSize=15,Padding=new Thickness(6),Header="Página",Content=layout},
+            new TabItem{FontSize=15,Padding=new Thickness(6),Header="Composición",Content=extras},
+            new TabItem{FontSize=15,Padding=new Thickness(6),Header="Exportar",Content=output},
+            new TabItem{FontSize=15,Padding=new Thickness(6),Header="Perfiles",Content=profiles},
+            new TabItem{FontSize=15,Padding=new Thickness(6),Header="LaTeX",Content=source}
+        ];
     }
 }
