@@ -1,0 +1,31 @@
+NIMBO · CONTINUIDAD DEL PROYECTO
+Base de partida · v0.8.2 Organización
+
+Nimbo es un estudio editorial de escritorio local para Windows y Linux. Mantener la escritura, la maquetación y la exportación PDF disponibles sin conexión. Priorizar la legibilidad, el rendimiento en obras grandes y la compatibilidad con bibliotecas anteriores. El historial publicado está en el README. Los siguientes hitos son planes pendientes.
+
+Estado de la 0.8.2
+• Biblioteca → Recursos permite importar, nombrar y etiquetar PNG y JPEG. Incluye imágenes antiguas de media, que inicialmente pueden mostrar su clave. Usar desde Imágenes en el manuscrito o desde la portada. El nombre visible se guarda en resources y no altera las referencias.
+• Ficha y Organizar permiten marcar favoritas y editar etiquetas separadas por comas. La estantería combina los filtros con formato, colección, orden y búsqueda.
+• Organizar vincula una obra a otra, a una sección o a una ficha de novela. Work.Links guarda identificadores. Shelf.Backlinks calcula las referencias entrantes. Estos vínculos son de navegación interna y no se imprimen.
+• El recuento usa Chapter.PlainText y excluye marcas editoriales. La lectura se estima a 210 palabras/min. ManuscriptSession registra diferencias netas por fecha local al guardar. Las copias empiezan sin historial. La vista muestra siete días, metas y secciones. No mide tiempo activo, campos estructurados ni código LaTeX.
+• Posibles ampliaciones del organizador incluyen recursos de texto, plantillas y paletas compartidas, y atajos [[Título]] con resolución de ambigüedades. Preservar las marcas editoriales existentes.
+
+0.9.0 · Universo
+1. Modelo de mundo asociado a una o varias obras. Reutilizar WorkLink, Node, Glossary, RelatedIds y los recursos de media. Definir IDs persistentes y vínculos tipados con dirección y descripción. Conservar enlaces rotos para poder repararlos.
+2. Lienzo infinito con desplazamiento, zoom, selección múltiple, notas, imágenes, grupos y conexiones para mapas mentales. Guardar posición y escala. Renderizar solo el área visible y probar con cientos de tarjetas.
+3. Construcción de mundos con lugares, personajes, culturas, organizaciones y acontecimientos. Abrir la ficha original desde cualquier vista. Árboles genealógicos con progenitores, parejas y descendencia, detección de ciclos de ascendencia y familias múltiples.
+4. Líneas temporales con intervalos, fechas parciales, orden narrativo y filtros por obra o personaje. Mapas de relaciones con etiquetas, dirección y filtros. Todas las vistas deben reflejar el mismo cambio sin duplicar fichas.
+5. Versiones de obra con instantáneas manuales y automáticas, borradores, comparación por sección y restauración como copia. Conservar imágenes referenciadas. Separar las instantáneas de la revisión de concurrencia de Shelf.Save.
+Validar desde una biblioteca de la 0.8.2. Renombrar y reordenar secciones, guardar y reabrir un mundo, comparar versiones y restaurar sin perder el original.
+
+1.0.0 · Primera edición
+1. Consolidar editor, lectura, revista, novela, documentos y Universo. Revisar teclado, contraste, escalado, textos largos y coherencia entre vista y PDF. Medir arranque, memoria y latencia de edición con bibliotecas grandes.
+2. Ampliar importación y exportación de Markdown, HTML, DOCX y ODT. Exportar EPUB con índice e imágenes y PNG por página. Documentar qué se conserva en cada formato. Mantener PDF y LaTeX. Probar acentos, tablas, imágenes y saltos de página sin servicios de red.
+3. Recuperación tras cierres inesperados, copias verificadas de SQLite y media, restauración a carpeta separada y protección frente a conflictos. Ensayar corte durante escritura, archivos ausentes y actualización desde las versiones previas.
+4. Manual en español, ejemplos por formato, guía de migración, recuperación y distribución. Optimizar tamaño y arranque de paquetes. Publicar estable tras probar instalación limpia, actualización y apertura sin conexión en Windows y Linux.
+
+Desarrollo y entrega de cada versión
+• .NET 10, Avalonia, SQLite. Revisar src/Nimbo.Core, Nimbo.Application, Nimbo.Storage, Nimbo.Desktop y Nimbo.Publishing. Cambiar Directory.Build.props y la tabla del README. Usar bibliotecas temporales para las pruebas. Nunca sobrescribir los datos de NimboStudio/Biblioteca.
+• Ejecutar dotnet build -c Release, tests/Nimbo.Checks con --pdf y Nimbo.Desktop con --verify-ui y --verify-editors. Revisar .github/workflows/build.yml. Subir main y la etiqueta vX.Y.Z al repositorio SebastianDeJesusHdz2/Nimbo. Esperar las pruebas de ambos sistemas y comprobar el borrador de GitHub Releases.
+• Entregar siempre Nimbo-win-Setup.exe y Nimbo.AppImage x64 con .NET y TeX Live integrados. El instalador de menú de Linux es opcional. La aplicación debe abrir y exportar sin instalar SDK, TeX ni herramientas externas. Verificar los hashes y --verify-pdf-integrado con perfil aislado. Publicar los paquetes y metadatos de actualización juntos.
+• En la laptop de Sebastián reemplazar /home/sebas/Documentos/apps propias/Nimbo.AppImage por el ejecutable nuevo ya probado. Conservar respaldo en artifacts/respaldo del repositorio local, mantener permisos de ejecución y probar desde la ruta definitiva. No modificar Bazzite.

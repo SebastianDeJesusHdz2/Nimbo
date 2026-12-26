@@ -658,7 +658,9 @@ public sealed partial class Studio
             async Task InsertPictures(bool gallery){
                 var paths=await PickIllustrations(true);
                 if(paths.Length==0)return;
-                var keys=paths.Select(shelf.AddImage).ToArray();
+                PlacePictures(paths.Select(shelf.AddImage).ToArray(),gallery);
+            }
+            void PlacePictures(string[] keys,bool gallery){
                 int position=draft.Cursor;
                 foreach(var key in keys){
                     int index=c.Images.Count;c.Images.Add(key);
@@ -673,6 +675,7 @@ public sealed partial class Studio
             var pictures=new MenuFlyout();
             pictures.Items.Add(MenuAction(work.Type=="Presentación"?"Añadir a la diapositiva…":"Insertar donde escribo…",async()=>await Guard(()=>InsertPictures(false))));
             if(work.Type!="Presentación")pictures.Items.Add(MenuAction("Insertar varias en una fila…",async()=>await Guard(()=>InsertPictures(true))));
+            pictures.Items.Add(MenuAction("Reutilizar de recursos…",async()=>await Guard(()=>ShowResources(key=>PlacePictures([key],false)))));
             var imageTool=new Button{Content="Imágenes  ▾",Flyout=pictures};bar.Children.Add(imageTool);
             if(c.Images.Count!=0 && work.Type!="Presentación"){
                 bar.Children.Add(QuietAction(illustrated?"Texto continuo":"Mostrar imágenes",()=>{continuousDraft=illustrated;Editor();}));
@@ -690,7 +693,7 @@ public sealed partial class Studio
             else if(work.Type=="CV")
                 body.Children.Add(Label("Texto libre o introducción de la sección (opcional si usas entradas estructuradas arriba)",13));
             body.Children.Add(draft.View);
-            var count=Label("",12);void Count(){var clean=System.Text.RegularExpressions.Regex.Replace(Illustrations.Marker().Replace(c.PlainText," "),@"\[\[(?:Página|Índice|Paleta:[^\]]+|Firmas:[^\]]+)\]\]"," ");var words=System.Text.RegularExpressions.Regex.Count(clean, @"[\p{L}\p{N}]+");count.Text=$"{words:N0} palabras   ·   {Math.Max(1,(int)Math.Ceiling(words/210d))} min de lectura";}Count();
+            var count=Label("",12);void Count(){var words=Organization.Words(c.PlainText);count.Text=$"{words:N0} palabras   ·   {Math.Max(1,(int)Math.Ceiling(words/210d))} min de lectura";}Count();
             var counter=new DispatcherTimer {Interval=TimeSpan.FromMilliseconds(320)};
             counter.Tick+=(_,_)=>{counter.Stop();Count();};
             draft.Edited+=()=>{counter.Stop();counter.Start();};
@@ -790,12 +793,15 @@ public sealed partial class Studio
             var miniStyles=EditorialTemplate.DocumentMiniatureStyles;
             Choice(coverOptions,"Estilo y acabado del minidocumento",miniStyles,miniStyles.Contains(work.CoverLettering)?work.CoverLettering:miniStyles[0],v=>{work.CoverLettering=v;Changed();RefreshJacket();});
         }
-        var imgActions=Row();
+        var imgActions=new WrapPanel();
         imgActions.Children.Add(Action(work.IsNovel?"Elegir portada…":"Imagen o logotipo de portada…", async () => await Guard(async () =>
         {
             var path = (await StorageProvider.OpenFilePickerAsync(new() { Title = "Portada PNG o JPEG" })).FirstOrDefault()?.TryGetLocalPath();
             if (path == null) return; work.CoverImage = shelf.AddImage(path); Changed(); Details(printing);
         })));
+        imgActions.Children.Add(QuietAction("Desde recursos…",async()=>await Guard(()=>ShowResources(key=>{
+            work.CoverImage=key;Changed();Details(printing);
+        }))));
         if(work.CoverImage!="")imgActions.Children.Add(QuietAction("Quitar imagen de portada",()=>{work.CoverImage="";Changed();Details(printing);}));
         coverOptions.Children.Add(imgActions);
         jacket.Children.Add(coverOptions);body.Children.Add(Card(jacket));
@@ -803,6 +809,7 @@ public sealed partial class Studio
         var titleBox=Field(body,"Título",work.Title,v=>{work.Title=v;RefreshJacket();});
         var authorBox=Field(body,"Autor",work.Author,v=>{work.Author=v;RefreshJacket();});
         var subBox=Field(body, "Subtítulo", work.Subtitle, v => { work.Subtitle = v; RefreshJacket(); });
+        Classification(body,work);
         Field(body, "Colección", work.CollectionId, v => work.CollectionId = v);
         var blurb=Field(body,work.IsNovel?"Sinopsis de contraportada":"Resumen o síntesis para el reverso del minidocumento",work.Description,v=>{work.Description=v;RefreshJacket();},true);
         foreach(var field in new[]{titleBox,authorBox,subBox,blurb})field.LostFocus+=(_,_)=>RefreshJacket();

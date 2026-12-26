@@ -23,6 +23,31 @@ try
         await Publisher.Export(obra,prueba.Media,destino,true,false,motor);
         return;
     }
+    {
+        var catalog = new Shelf(Path.Combine(root,"organizacion"));
+        var target = new Work {Title="Destino",Chapters=[new()]};
+        catalog.Save(target,0);
+        var originWork = new Work {Title="Origen",Favorite=true,Labels="Azul, azul, Mar",
+            Links=[new(target.Id,target.Chapters[0].Id)],Chapters=[new(){PlainText="Inicio [[Página]] [[Imagen 1]]"}]};
+        var edit = new Nimbo.Application.ManuscriptSession(catalog);
+        edit.Open(originWork,catalog.Save(originWork,0));
+        target.Title="Nuevo título";
+        catalog.Save(target,1);
+        var entry = catalog.List().Single(e=>e.Id==originWork.Id);
+        Check(entry.Favorite && Organization.Tags(entry.Labels).Length==2 && catalog.Backlinks(target.Id).SetEquals([originWork.Id]),"etiquetas y enlaces");
+        Check(Organization.Words(originWork.Chapters[0].PlainText)==1,"omitir marcas editoriales");
+        originWork.Chapters[0].PlainText+=" uno dos tres";
+        edit.MarkChanged();edit.Save();
+        originWork.Chapters[0].PlainText="Inicio uno";
+        edit.MarkChanged();edit.Save();
+        Check(catalog.Open(originWork.Id).Work.DailyChange.Values.Single()==1,"balance de palabras");
+        Check(edit.SaveCopy().DailyChange.Count==0,"copia sin actividad previa");
+        var sampleFile=Path.Combine(root,"muestra.png");
+        File.WriteAllBytes(sampleFile,[1,2,3]);
+        var key=catalog.AddImage(sampleFile);
+        catalog.Describe(key,"Costa","Mar, Mar");
+        Check(catalog.AddImage(sampleFile)==key && catalog.Images().Single()==new MediaItem(key,"Costa","Mar"),"reutilización de recursos");
+    }
     var profile=Path.Combine(root,"perfil");
     var previousShelf=new Shelf(Path.Combine(profile,"Nimbo"));
     var proof=Format.All[0].Create("Obra anterior");previousShelf.Save(proof,0);

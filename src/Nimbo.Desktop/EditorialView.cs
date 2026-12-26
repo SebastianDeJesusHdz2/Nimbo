@@ -43,6 +43,12 @@ public sealed partial class Studio
         town.Background="Puerto de canales estrechos al pie de los invernaderos.";botanist.Age="32 años";botanist.Pinned=true;
         novel.Glossary.AddRange([town,botanist,new Node{Name="Casa de cristal",NodeKind="Lugar",ParentId=town.Id,Background="Invernadero orientado al este."}]);Open(novel,shelf.Save(novel,0));Layout();
         if(!Visible("Índice del manuscrito") || Icon==null || !masthead.GetVisualDescendants().OfType<Button>().Any(b => b.Name == "NavGlosario"))return Fail();
+        Overview();Layout();Capture("Organizar");
+        if (!Visible("Etiquetas separadas por comas") || !Visible("Meta de la obra")) return Fail();
+        Follow(new(test.Id,test.Chapters[0].Id));Layout();
+        if (current?.Id!=test.Id || chapter?.Id!=test.Chapters[0].Id) return Fail();
+        var savedNovel=shelf.Open(novel.Id);
+        Open(novel,savedNovel.Revision);Layout();
         var tools=page.GetVisualDescendants().OfType<StackPanel>().Single(v=>v.Name=="HerramientasDeEscritura");
         if(tools.GetVisualAncestors().OfType<ScrollViewer>().Any())return Fail();Capture("Manuscrito");
         var covers=page.GetVisualDescendants().OfType<Expander>().Single(v=>v.Name=="CubiertasNovela");

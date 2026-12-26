@@ -97,6 +97,9 @@ Resumen de las versiones etiquetadas y de las alfas documentadas en [el plan](do
 
 | Versión | Cambios principales |
 | --- | --- |
+| 1.0.0 · Futura | Primera edición · Intercambio con Markdown, HTML, EPUB, DOCX, ODT y PNG, recuperación automática, documentación y validación de instaladores y rendimiento. |
+| 0.9.0 · Futura | [Universo](docs/CONTINUIDAD.txt) · Lienzo infinito, construcción de mundos, árboles genealógicos, cronologías, mapas de relaciones e historial con comparación y restauración. |
+| 0.8.2 | Organización · Recursos de imagen reutilizables, etiquetas, favoritas, enlaces entre obras, secciones y fichas, metas y balance semanal de escritura. |
 | 0.8.1 | Contraportada independiente, ajuste de sinopsis y caché según la calidad gráfica. |
 | 0.8.0 | Horizonte · Mesa de revista, comandos, 23 bloques, tablas por celdas, cuatro temas nuevos y biblioteca con caché de miniaturas. |
 | 0.7.3 | TeX Live integrado para exportar sin conexión y revistas con nuevos formatos, tres columnas y aperturas ilustradas. |

@@ -25,7 +25,7 @@ public sealed record Entry(
     string PrimaryFact = "",
     string SecondaryFact = "",
     string BackImage = "",
-    string BackCoverStyle = "Cabecera")
+    string BackCoverStyle = "Cabecera", bool Favorite = false, string Labels = "")
 {
     public override string ToString() => Title;
 
@@ -71,10 +71,10 @@ public sealed record Entry(
             ordered.Count > 1 ? ordered[1].Title : "",
             ordered.Count > 2 ? ordered[2].Title : "",
             pFact,
-            sFact, work.BackImage, work.BackCoverStyle);
+            sFact, work.BackImage, work.BackCoverStyle, work.Favorite, work.Labels);
     }
 }
-public sealed class Shelf : Nimbo.Application.IWorkRepository
+public sealed partial class Shelf : Nimbo.Application.IWorkRepository
 {
     public string Root { get; }
     public string Media => Path.Combine(Root, "media");
@@ -89,6 +89,7 @@ public sealed class Shelf : Nimbo.Application.IWorkRepository
         using var init = db.CreateCommand();
         init.CommandText = """
           PRAGMA journal_mode=WAL;
+          CREATE TABLE IF NOT EXISTS resources(key TEXT PRIMARY KEY, name TEXT NOT NULL, labels TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS works(id TEXT PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL,
           revision INTEGER NOT NULL, content TEXT NOT NULL, edited TEXT NOT NULL);
           """;
@@ -140,7 +141,8 @@ public sealed class Shelf : Nimbo.Application.IWorkRepository
                 json_extract(content,'$.DocumentFacts.Referencia'),
                 ''),
               coalesce(json_extract(content,'$.BackImage'),''),
-              coalesce(json_extract(content,'$.BackCoverStyle'),'Cabecera')
+              coalesce(json_extract(content,'$.BackCoverStyle'),'Cabecera'),
+              coalesce(json_extract(content,'$.Favorite'),0), coalesce(json_extract(content,'$.Labels'),'')
             FROM works ORDER BY edited DESC,title
             """;
         using var reader = cmd.ExecuteReader(); var items = new List<Entry>();
@@ -164,7 +166,7 @@ public sealed class Shelf : Nimbo.Application.IWorkRepository
                 reader.GetString(14),
                 reader.GetString(15),
                 reader.GetString(16),
-                reader.GetString(17),reader.GetString(18),reader.GetString(19)));
+                reader.GetString(17),reader.GetString(18),reader.GetString(19),reader.GetBoolean(20),reader.GetString(21)));
         }
         return items;
     }
@@ -194,7 +196,9 @@ public sealed class Shelf : Nimbo.Application.IWorkRepository
     {
         var ext = Path.GetExtension(path).ToLowerInvariant();
         if (ext is not (".png" or ".jpg" or ".jpeg")) throw new InvalidDataException("Elige una imagen PNG o JPEG.");
-        return AddAsset(path);
+        var key = AddAsset(path);
+        Describe(key, Path.GetFileName(path), "", false);
+        return key;
     }
     public string AddAsset(string path)
     {

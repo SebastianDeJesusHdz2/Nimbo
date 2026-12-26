@@ -23,6 +23,11 @@ public class Collection : Extensible { public string Id { get; set; } = Guid.New
 public sealed record EditionFile(string Name, string Key);
 public class Work : Extensible
 {
+    public bool Favorite { get; set; }
+    public string Labels { get; set; } = "";
+    public List<WorkLink> Links { get; set; } = [];
+    public int DailyGoal { get; set; }
+    public Dictionary<string,int> DailyChange { get; set; } = [];
     public string Id { get; set; } = Guid.NewGuid().ToString(); public string Title { get; set; } = "Sin título"; public string Type { get; set; } = "Historia";
     public string Author { get; set; } = ""; public string Subtitle { get; set; } = ""; public string Description { get; set; } = ""; public string CollectionId { get; set; } = "";
     public string CoverLettering { get; set; } = "Automática";

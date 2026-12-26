@@ -38,6 +38,7 @@ public sealed partial class Studio
             nav.Children.Add(Link("Manuscrito",Editor));nav.Children.Add(Link("Lectura",()=>ReadSection(chapter)));
             if(current.IsNovel)nav.Children.Add(Link("Glosario",()=>Glossary(null)));
             nav.Children.Add(Link("Ficha",Details));
+            nav.Children.Add(Link("Organizar",()=>Run(Overview)));
         }
         var prefs=Link("Preferencias",Preferences);DockPanel.SetDock(prefs,Dock.Bottom);dock.Children.Add(prefs);
         dock.Children.Add(new ScrollViewer{Content=nav});
@@ -50,6 +51,7 @@ public sealed partial class Studio
             "Manuscrito"=>"M4 20 L5 15 L17 3 L21 7 L9 19 Z M6 15 L10 18 M15 5 L19 9",
             "Lectura"=>"M12 6 Q7 3 2 5 L2 19 Q7 17 12 20 Q17 17 22 19 L22 5 Q17 3 12 6 L12 20",
             "Glosario"=>"M3 4 H17 V19 H3 Z M7 4 V19 M17 8 H21 V22 H7 V19 M10 9 H14 M10 12 H14",
+            "Organizar"=>"M4 18 V12 H7 V18 Z M10 18 V5 H13 V18 Z M16 18 V9 H19 V18 Z",
             "Ficha"=>"M4 5 H20 V19 H4 Z M8 10 H11 M8 14 H16",
             _=>"M3 6 H12 M16 6 H21 M3 12 H6 M10 12 H21 M3 18 H14 M18 18 H21 M12 3 V9 H16 V3 Z M6 9 V15 H10 V9 Z M14 15 V21 H18 V15 Z"
         };

@@ -24,9 +24,11 @@ public sealed partial class Studio
         if (!insertOnly)
         {
             items.Add(new("Biblioteca","Ir a",Library));
+            items.Add(new("Biblioteca de recursos","Ir a",async()=>await Guard(()=>ShowResources())));
             items.Add(new("Preferencias","Ir a",Preferences));
             if (current is {} work)
             {
+                items.Add(new("Organizar · enlaces, metas y estadísticas","Ir a",Overview));
                 items.Add(new("Manuscrito","Ir a",Editor));
                 items.Add(new("Ficha de la obra","Ir a",Details));
                 items.Add(new("Lectura","Ir a",()=>ReadSection(chapter)));
