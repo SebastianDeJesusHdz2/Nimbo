@@ -76,10 +76,7 @@ public sealed partial class Studio
             AttachedToVisualTree += (_, _) =>
             {
                 if (entry.Cover.Length == 0) return;
-                try { art = Studio.GetCachedBitmap(Path.Combine(media, Path.GetFileName(entry.Cover)),360); }
-                catch (IOException) { }
-                catch (ArgumentException) { }
-                InvalidateVisual();
+                _=Studio.LoadCover(this,Path.Combine(media,Path.GetFileName(entry.Cover)),image=>art=image);
             };
             DetachedFromVisualTree += (_, _) => { art = null; };
         }

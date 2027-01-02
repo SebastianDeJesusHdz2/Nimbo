@@ -9,12 +9,21 @@ internal sealed class Bookcase : Control
 {
     public const int Slot=114,Pitch=190;
     readonly EditionPalette palette;
-    public Bookcase(EditionPalette palette){this.palette=palette;IsHitTestVisible=false;}
+    readonly string material;
+    readonly double scale;
+    public Bookcase(EditionPalette palette,string material,double scale){this.scale=scale;this.material=material;this.palette=palette;IsHitTestVisible=false;}
     public override void Render(DrawingContext dc){
         base.Render(dc);
-        var width=Bounds.Width;
-        for(int top=0;top<Bounds.Height-1;top+=Pitch){
-            var back=EditionPalette.Mix(palette.Wood,palette.Ink,.72);
+        using var transform=dc.PushTransform(Matrix.CreateScale(scale,scale));
+        var width=Bounds.Width/scale;
+        for(int top=0;top<Bounds.Height/scale-1;top+=Pitch){
+            if(material=="Flotante")continue;
+            if(material is "Grafito" or "Cristal"){
+                dc.DrawRectangle(Brush.Parse(material=="Grafito"?"#EE33323C":"#42C7DEF6"),null,new Rect(0,top+150,width,38),5,5);
+                dc.DrawLine(new Pen(Brush.Parse("#70FFFFFF"),1.3),new Point(0,top+151),new Point(width,top+151));
+                continue;
+            }
+            var back=EditionPalette.Mix(palette.Wood,palette.Ink,.72);back.Opacity=.24;
             dc.DrawRectangle(back,null,new Rect(0,top,width,Pitch));
             for(int i=0;i<6;i++)dc.DrawRectangle(Brush.Parse("#0C000000"),null,new Rect(0,top,width,3+i*3));
             var grain=new Pen(EditionPalette.Mix(palette.Wood,palette.Foil,.28),.8);

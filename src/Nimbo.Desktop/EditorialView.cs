@@ -11,7 +11,7 @@ namespace Nimbo.Desktop;
 
 public sealed partial class Studio
 {
-    internal bool VerifyEditorialViews()
+    internal async Task<bool> VerifyEditorialViews()
     {
         var cv = Format.All.Single(f => f.Name == "CV"); var test = EditorialTemplate.For(cv)[1].Create(cv, "CV de prueba");
         test.Chapters[0].PlainText = "Un **perfil** con énfasis."; test.Glossary.Add(new() { Name = "Ejemplo" });
@@ -89,10 +89,8 @@ public sealed partial class Studio
         if(!Visible("Etiquetas separadas por comas") || Visible("Meta de la obra"))return Fail();
         Statistics();Layout();Capture("Estadísticas");
         if(!Visible("Meta de la obra"))return Fail();
-        Home();Layout();Capture("Inicio");
-        if(!Visible("Continuar escribiendo") || page.GetVisualDescendants().OfType<BookCover>().Count()!=1)return Fail();
-        foreach(var name in new[]{"Inicio","Biblioteca","Recursos","Diseño","Ficha","Estadísticas","Publicar"})
-            if(!masthead.GetVisualDescendants().OfType<Button>().Any(b=>b.Name=="Nav"+name))return Fail();
+        foreach(var name in new[]{"Biblioteca","Recursos","Diseño","Ficha","Estadísticas","Publicar","Organizar","Fondos","Cambiar fondo"})
+            if(!this.GetVisualDescendants().OfType<Button>().Any(b=>b.Name=="Nav"+name))return Fail();
         Follow(new(test.Id,test.Chapters[0].Id));Layout();
         if (current?.Id!=test.Id || chapter?.Id!=test.Chapters[0].Id) return Fail();
         var savedNovel=shelf.Open(novel.Id);
@@ -160,7 +158,7 @@ public sealed partial class Studio
         if(!TrySave() || shelf.Open(novel.Id).Work.Glossary[1].RelatedIds.Single()!=town.Id)return Fail();
         File.WriteAllText(Config("tema"),"Claro");ApplyTheme();Glossary(botanist);Layout();Capture("Ficha-clara");
         if(!Visible(botanist.Name))return Fail();
-        Preferences(); Layout();if(!Visible("Fondo de la biblioteca"))return Fail();
+        PreferencesAt(1); Layout();if(!Visible("Fondo de la aplicación"))return Fail();
         File.WriteAllText(Config("tema"),"Oscuro");ApplyTheme();
         var slides=Format.All.Single(f=>f.Name=="Presentación").Create("El cielo en invierno");slides.CoverImage=illustrated.Images[0];slides.Author="Inés Salgado";slides.Description="Recorrido visual por las constelaciones de invierno desde el observatorio del puerto.";
         slides.Chapters[0].Layout="Portada";slides.Chapters[0].Images.Add(illustrated.Images[0]);
@@ -265,7 +263,29 @@ public sealed partial class Studio
             book.Description="La carta llegó sin dirección. Inés reconoció el papel por las motas de sal que aún guardaba el pliegue. Alguien había trazado a lápiz la costa de una isla que solo se veía en bajamar. En la esquina, una letra diminuta indicaba la hora del último barco.";
             shelf.Save(book,0);
         }
-        Library();Layout();Capture("Estantería");
+        Library();Layout();
+        if(masthead.IsVisible||!header.IsVisible||sectionName!="Biblioteca")return Fail();
+        var backgroundFolder=Directory.CreateDirectory(Path.Combine(shelf.Root,"fondos")).FullName;
+        var countBefore=shelf.Images().Count;
+        var savedView=page.Content;
+        foreach(var picture in new[]{"observatorio.jpg","coleccion.jpg"}){
+            using var art=Avalonia.Platform.AssetLoader.Open(new Uri("avares://Nimbo.Desktop/Art/"+picture));
+            using var target=File.Create(Path.Combine(backgroundFolder,picture));art.CopyTo(target);
+        }
+        File.WriteAllText(Path.Combine(backgroundFolder,"archivo-roto.png"),"imagen dañada");
+        await LoadBackground(folder:backgroundFolder);
+        var firstWall=displayed;
+        await LoadBackground(shuffle:true);
+        if(displayed==null||firstWall==displayed||savedView!=page.Content||shelf.Images().Count!=countBefore)return Fail();
+        if(Path.GetFileName(displayed)!="observatorio.jpg")await LoadBackground(shuffle:true);
+        Layout();Capture("Estantería");
+        var queryBox=page.GetVisualDescendants().OfType<TextBox>().Single(b=>b.Name=="BuscarBiblioteca");
+        queryBox.Text="Bajo el hielo";
+        await Task.Delay(300);Layout();
+        if(page.GetVisualDescendants().OfType<BookCover>().Count()!=1)return Fail();
+        Library();Layout();
+        if(page.GetVisualDescendants().OfType<BookCover>().Count()!=1)return Fail();
+        libraryQuery="";Library();Layout();
         var books=page.GetVisualDescendants().OfType<BookCover>().ToArray();
         if(books.Length!=shelf.List().Count(e=>e.Type is "Novela" or "Historia") || !page.GetVisualDescendants().OfType<Button>().Any(b=>b.Name=="MiniDocumento"))return Fail();
         if(!page.GetVisualDescendants().OfType<Button>().Any(b=>b.Name=="MiniDiapositiva"))return Fail();
@@ -281,6 +301,9 @@ public sealed partial class Studio
         Library();Layout();
         if(!Visible("Bajo el hielo")) return Fail();
         File.WriteAllText(Config("vista"),"Portadas");
+        await ShowResources();Layout();
+        if(sectionName!="Recursos"||masthead.IsVisible)return Fail();
+        await Task.Delay(250);Layout();Capture("Recursos");
         if(Environment.GetEnvironmentVariable("NIMBO_VERIFY_REAL_LIBRARY") is string realLib && Directory.Exists(realLib)){
             var realShelf=new Nimbo.Storage.Shelf(realLib);
             foreach(var entry in realShelf.List()){
@@ -317,11 +340,11 @@ public sealed partial class Studio
         box.SelectionChanged += (_, _) => { if (box.SelectedItem is string value) select(value); };
         parent.Children.Add(box); return box;
     }
-    static readonly string[] Tones = ["Océano", "Bosque", "Vino", "Grafito", "Aurora", "Porcelana", "Medianoche", "Sakura", "Pergamino", "Tinta"];
+    static readonly string[] Tones = ["Obsidiana","AMOLED","Océano", "Bosque", "Vino", "Grafito", "Aurora", "Porcelana", "Medianoche", "Sakura", "Pergamino", "Tinta"];
     static readonly string[] Inks = ["Por formato", "Color de portada", "Petróleo", "Vino", "Oliva", "Grafito"];
     void WritingPreferences(StackPanel panel)
     {
-        Choice(panel, "Paleta de la interfaz", Tones, ReadPref("paleta", "Océano"), v => Run(() => { File.WriteAllText(Config("paleta"), v); ApplyTheme(); Preferences(); }));
+        Choice(panel, "Paleta de la interfaz", Tones, ReadPref("paleta", "Obsidiana"), v => Run(() => { File.WriteAllText(Config("paleta"), v); ApplyTheme(); Preferences(); }));
         var colorLine=new WrapPanel();
         var ink=new TextBox {Watermark="#RRGGBB",Text=ReadPref("acento",""),Width=120};
         colorLine.Children.Add(ink);
@@ -341,7 +364,8 @@ public sealed partial class Studio
         Choice(panel, "Tamaño del texto", ["16", "18", "20", "22", "24"], ReadPref("cuerpo", "18"), v => Run(() => File.WriteAllText(Config("cuerpo"), v)));
         Choice(panel, "Interlineado del editor", ["Compacto","Normal","Amplio"], ReadPref("interlineado","Normal"), v=>Run(()=>File.WriteAllText(Config("interlineado"),v)));
         Choice(panel, "Espaciado entre letras", ["Normal","Abierto","Muy abierto"], ReadPref("espaciado","Normal"), v=>Run(()=>File.WriteAllText(Config("espaciado"),v)));
-        Choice(panel, "Madera de los estantes", ["Según paleta","Nogal","Abedul","Ébano"], ReadPref("material","Según paleta"), v=>Run(()=>File.WriteAllText(Config("material"),v)));
+        Choice(panel,"Tamaño de las obras",["Pequeño","Mediano","Grande"],ReadPref("tamano-libros","Mediano"),v=>Run(()=>File.WriteAllText(Config("tamano-libros"),v)));
+        Choice(panel, "Material de los estantes", ["Según paleta","Nogal","Abedul","Ébano","Grafito","Cristal","Flotante"], ReadPref("material","Según paleta"), v=>Run(()=>File.WriteAllText(Config("material"),v)));
         Choice(panel, "Calidad gráfica", ["Ahorro","Equilibrado","Calidad"], ReadPref("calidad","Equilibrado"), v=>Run(()=>{File.WriteAllText(Config("calidad"),v); SetBitmapBudget(v);}));
         Choice(panel, "Ancho de escritura", ["Estrecho", "Medio", "Amplio"], ReadPref("ancho", "Medio"), v => Run(() => File.WriteAllText(Config("ancho"), v)));
     }

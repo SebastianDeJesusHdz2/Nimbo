@@ -21,78 +21,29 @@ public sealed partial class Studio
         var dialog=new Window{Title="Contraportada",Width=465,Height=450,WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=Sheet,Content=new ScrollViewer{Content=body}};
         await dialog.ShowDialog(this);
     }
-    void Home()
+    string libraryQuery="",libraryType="",libraryTag="",libraryCollection="",lastWork="";
+    int libraryOrder,libraryLimit;
+    bool onlyFavorites;
+    Vector libraryOffset;
+    void Library()
     {
         if(!TrySave())return;
-        var entries=shelf.List();
-        if(entries.Count==0)
-        {
-            Navigate("Inicio");
-            var welcome=Column(14);
-            welcome.Children.Add(Kicker("Inicio"));
-            welcome.Children.Add(Display("Tu primera obra",32));
-            welcome.Children.Add(Label("Elige un formato y una plantilla en Biblioteca o abre un proyecto que ya tengas."));
-            var start=Row();
-            start.Children.Add(Action("Crear obra",()=>Browse(true)));
-            start.Children.Add(QuietAction("Importar…",async()=>await Guard(ImportTransfer)));
-            welcome.Children.Add(start);
-            page.Content=new ScrollViewer{Content=SheetOf(welcome,780)};
-            return;
-        }
-        Navigate("Inicio");
-        var body=Column(14);
-        body.Children.Add(Kicker("Inicio   /   "+entries.Count+" obras"));
-        body.Children.Add(Display("Continuar escribiendo",33));
-        var main=current==null?entries[0]:entries.FirstOrDefault(e=>e.Id==current.Id)??entries[0];
-        void Resume(Entry e)=>Run(()=>{
-            if(!TrySave())return;
-            if(current?.Id==e.Id){Editor();return;}
-            var saved=shelf.Open(e.Id);Open(saved.Work,saved.Revision);
-        });
-        var hero=Row();hero.Spacing=26;
-        hero.Children.Add(Miniature(main,()=>Resume(main)));
-        var info=Column(8);info.VerticalAlignment=VerticalAlignment.Center;info.MaxWidth=360;
-        info.Children.Add(Kicker(main.Type));
-        info.Children.Add(Display(main.Title,26));
-        info.Children.Add(Label($"{main.ChapterCount} secciones   ·   Revisión {main.Revision}",13));
-        var open=Action("Abrir manuscrito →",()=>Resume(main));Emphasize(open);
-        info.Children.Add(open);hero.Children.Add(info);body.Children.Add(Card(hero));
-        var shortcuts=new WrapPanel();
-        shortcuts.Children.Add(Action("Crear obra",()=>Browse(true)));
-        shortcuts.Children.Add(QuietAction("Importar…",async()=>await Guard(ImportTransfer)));
-        shortcuts.Children.Add(QuietAction("Ver biblioteca",Library));
-        body.Children.Add(shortcuts);
-        void ListEntries(string title,IEnumerable<Entry> rows)
-        {
-            var items=rows.Take(5).ToArray();
-            if(items.Length==0)return;
-            body.Children.Add(Kicker(title));
-            foreach(var item in items)
-            {
-                var button=QuietAction("",()=>Resume(item));
-                button.Content=Label(item.Title+"   ·   "+item.Type);
-                button.HorizontalAlignment=HorizontalAlignment.Stretch;
-                button.HorizontalContentAlignment=HorizontalAlignment.Left;
-                body.Children.Add(button);
-            }
-        }
-        ListEntries("Favoritas",entries.Where(e=>e.Favorite));
-        ListEntries("Otras obras recientes",entries.Where(e=>e.Id!=main.Id&&!e.Favorite));
-        page.Content=new ScrollViewer{Content=SheetOf(body,900)};
-    }
-
-    void Library()=>Browse(false);
-    void Browse(bool createOpen)
-    {
-        if(!TrySave())return;
+        if(current!=null)lastWork=current.Id;
         session.Close();chapter=null;Navigate("Biblioteca");
         var entries=shelf.List();
         var quality=ReadPref("calidad","Equilibrado");
         SetBitmapBudget(quality);
         int batch=quality=="Ahorro"?12:quality=="Calidad"?48:24;
-        int limit=batch;
-        var layout=new DockPanel();
+        int limit=Math.Max(batch,libraryLimit);
+        var scroll=new ScrollViewer();
+        var searchIndex=entries.ToDictionary(e=>e.Id,e=>string.Join(" ",e.Title,e.Author,e.Labels,e.Description));
+        var tagsById=entries.ToDictionary(e=>e.Id,e=>Organization.Tags(e.Labels));
+        bool loading=true;
+        var oldOffset=libraryOffset;
+
         var content=Column(16);content.MaxWidth=1460;content.Margin=new Thickness(10,6);
+        var tray=Column(10);
+        content.Children.Add(new Border{Child=tray,Background=glass,CornerRadius=new CornerRadius(16),Padding=new Thickness(20,14,20,10)});
         var titleBar=new DockPanel();
         var transfer=new MenuFlyout();
         transfer.Items.Add(MenuAction("Importar obra o documento…",async()=>await Guard(ImportTransfer)));
@@ -104,13 +55,17 @@ public sealed partial class Studio
             if(folder==null)return;
             var count=await Task.Run(()=>Legacy.Import(shelf,folder));Library();status.Text=$"{count} obras importadas.";
         })));
-        var import=new Button{Content="Archivos  ▾",Flyout=transfer};
+        var import=new Button{Content="Archivos  ▾",Flyout=transfer,Background=Sheet,CornerRadius=new CornerRadius(9)};
+        var creator=new Flyout{Placement=PlacementMode.BottomEdgeAlignedRight};
+        var add=Action("＋  Nueva obra",()=>{});
+        add.Flyout=creator;Emphasize(add);
+        add.Margin=new Thickness(8,0,0,0);DockPanel.SetDock(add,Dock.Right);titleBar.Children.Add(add);
         DockPanel.SetDock(import,Dock.Right);titleBar.Children.Add(import);
 
         var mast=Column(3);
-        mast.Children.Add(Kicker("Nimbo   /   Primera edición"));
-        mast.Children.Add(Display("Mi biblioteca",38));
-        titleBar.Children.Add(mast);content.Children.Add(titleBar);
+
+        mast.Children.Add(Display("Biblioteca",34));
+        titleBar.Children.Add(mast);tray.Children.Add(titleBar);
         var create=Column(10);
         var title=new TextBox{Watermark="Título de tu obra"};
         var format=new ComboBox{ItemsSource=Format.All,SelectedIndex=0,HorizontalAlignment=HorizontalAlignment.Stretch};
@@ -141,13 +96,14 @@ public sealed partial class Studio
                 else{work=selectedFormat.Create(title.Text);work.Chapters=[new Chapter{Title=selectedFormat.Section+" 1"}];}
             }
             if(File.Exists(Config("autor")))work.Author=File.ReadAllText(Config("autor"));
-            Open(work,shelf.Save(work,0));
+            var revision=shelf.Save(work,0);
+            creator.Hide();Open(work,revision);
         }));
         createButton.Background=Accent;createButton.Foreground=ActualThemeVariant==Avalonia.Styling.ThemeVariant.Light?Brushes.White:Brushes.Black;
         var createFields=new Grid{ColumnDefinitions=new ColumnDefinitions("1.2*,2*,Auto"),ColumnSpacing=8};
         createFields.Children.Add(format);Grid.SetColumn(title,1);createFields.Children.Add(title);Grid.SetColumn(createButton,2);createFields.Children.Add(createButton);
         create.Children.Add(createFields);create.Children.Add(templateLabel);create.Children.Add(templates);
-        if(entries.Count==0){
+        {
             var gallery=new WrapPanel();
             foreach(var (kind,color) in new[]{("Novela","#435D61"),("Apuntes","#686342"),("CV","#664D61"),("Revista","#934D41"),("Presentación","#435877")}){
                 var tile=new StackPanel{Spacing=8};var miniature=new Canvas{Width=102,Height=64};
@@ -167,26 +123,57 @@ public sealed partial class Studio
             }
             create.Children.Insert(1,gallery);
         }
-        content.Children.Add(new Expander{Header="Crear una obra",Content=create,IsExpanded=createOpen||entries.Count==0,HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Stretch});
-        var search=new TextBox{Watermark="Título, autor o etiqueta",Width=250,HorizontalAlignment=HorizontalAlignment.Right};
-        var section=new DockPanel();DockPanel.SetDock(search,Dock.Right);section.Children.Add(search);
-        var groupTitle=Display("Tu estantería",26);section.Children.Add(groupTitle);content.Children.Add(section);
+        create.Width=570;
+        create.Children.Insert(0,Display("Nueva obra",26));
+        creator.Content=new ScrollViewer{Content=create,MaxHeight=395};
+        creator.Opened+=(_,_)=>title.Focus();
+        if(entries.Count>0){
+            var recent=entries.FirstOrDefault(x=>x.Id==lastWork)??entries[0];
+            var resume=QuietAction("",()=>Run(()=>{var item=shelf.Open(recent.Id);Open(item.Work,item.Revision);}));
+            var caption=Label("Continuar   ·   "+recent.Title+"   →",14);
+            caption.TextTrimming=TextTrimming.CharacterEllipsis;caption.TextWrapping=TextWrapping.NoWrap;
+            caption.Foreground=Accent;resume.Content=caption;resume.MaxWidth=370;
+            resume.Padding=new Thickness(0,3);ToolTip.SetTip(resume,recent.Title);
+            mast.Children.Add(resume);
+        }
+        var search=new TextBox{Name="BuscarBiblioteca",Watermark="Buscar título, autor, etiqueta o sinopsis",Text=libraryQuery,MinWidth=190};
+        var groupTitle=Label("",13);
+        search.CornerRadius=new CornerRadius(9);search.Background=Sheet;
+        var filterPanel=Column(8);filterPanel.Width=245;
+        var filterButton=new Button{Content="Filtros",Background=Sheet,CornerRadius=new CornerRadius(9),Flyout=new Flyout{Content=filterPanel}};
+        var toolbar=new Grid{ColumnDefinitions=new ColumnDefinitions("*,Auto,Auto,Auto"),ColumnSpacing=10};
+        toolbar.Children.Add(search);
+        Grid.SetColumn(filterButton,1);toolbar.Children.Add(filterButton);
+        tray.Children.Add(toolbar);
+        var summaryRow=new WrapPanel();
+        tray.Children.Add(summaryRow);
         var listings=new ContentControl{HorizontalContentAlignment=HorizontalAlignment.Stretch};content.Children.Add(listings);
-        var browse=new WrapPanel();
+        var browse=filterPanel;
         var types=new ComboBox{ItemsSource=new[]{"Todos los formatos"}.Concat(entries.Select(e=>e.Type).Distinct().Order()).ToArray(),SelectedIndex=0};
         string[] modes=["Portadas","Catálogo","Lista"];
         var view=new ComboBox{ItemsSource=modes,SelectedIndex=Math.Max(0,Array.IndexOf(modes,ReadPref("vista","Portadas")))};
+        var scale=ReadPref("tamano-libros","Mediano") switch {"Pequeño"=>.86,"Grande"=>1.33,_=>1.1};
         var material=ReadPref("material","Según paleta");
         var rackPalette=palette with { Wood=material switch {
             "Nogal"=>"#754735", "Abedul"=>"#D8B88A", "Ébano"=>"#302C30", _=>palette.Wood
         }};
-        browse.Children.Add(types);browse.Children.Add(view);content.Children.Insert(content.Children.IndexOf(listings),browse);
+        browse.Children.Add(Kicker("Filtros de biblioteca"));
+        browse.Children.Add(types);Grid.SetColumn(view,3);toolbar.Children.Add(view);
         var order=new ComboBox{ItemsSource=new[]{"Más recientes","Título A–Z","Autor A–Z","Más secciones"},SelectedIndex=0};
-        browse.Children.Add(order);
+        Grid.SetColumn(order,2);toolbar.Children.Add(order);
+        order.SelectedIndex=libraryOrder;
+        foreach(var box in new[]{order,view}){box.CornerRadius=new CornerRadius(9);box.Background=Sheet;}
         var favorites=new CheckBox{Content="★ Favoritas"};
         var labels=new ComboBox{MaxWidth=185,ItemsSource=new[]{"Todas las etiquetas"}.Concat(
             entries.SelectMany(e=>Organization.Tags(e.Labels)).Distinct(StringComparer.OrdinalIgnoreCase).Order()).ToArray(),SelectedIndex=0};
-        browse.Children.Add(labels);browse.Children.Add(favorites);
+        browse.Children.Add(labels);
+        favorites.IsChecked=onlyFavorites;favorites.Margin=new Thickness(0,0,14,0);
+        groupTitle.MaxWidth=420;groupTitle.TextTrimming=TextTrimming.CharacterEllipsis;groupTitle.MaxLines=2;
+        groupTitle.VerticalAlignment=VerticalAlignment.Center;
+        summaryRow.Children.Add(favorites);summaryRow.Children.Add(groupTitle);
+        ComboBox collections=new();
+        var resetFilters=QuietAction("Limpiar filtros",()=>{});
+        summaryRow.Children.Add(resetFilters);
         string selected="";
         var savedCollections=File.Exists(Config("estantes"))?File.ReadAllLines(Config("estantes")):[];
         var names=savedCollections.Concat(entries.Select(e=>e.Collection)).Where(s=>s!="").Distinct(StringComparer.CurrentCultureIgnoreCase).Order().ToArray();
@@ -211,21 +198,51 @@ public sealed partial class Studio
         }
         browse.Children.Add(Action("Organizar colecciones…",async()=>await Guard(()=>Organize())));
         void Ficha(Entry e){var item=shelf.Open(e.Id);Open(item.Work,item.Revision);Details();}
-        void Filter(bool reset=true){
+        var groups=Column(12);
+        var rows=new Dictionary<string,Panel>();
+        Button? more=null;
+        void Filter(bool reset=true,bool append=false){
+            if(loading)return;
+            if(reset)scroll.Offset=default;
+            libraryQuery=search.Text??"";
+            libraryType=types.SelectedIndex>0?(string)types.SelectedItem!:"";
+            libraryTag=labels.SelectedIndex>0?(string)labels.SelectedItem!:"";
+            libraryCollection=selected;onlyFavorites=favorites.IsChecked==true;libraryOrder=order.SelectedIndex;
+            var filters=new[]{selected,libraryType,libraryTag}.Where(x=>x.Length>0).ToArray();
+            filterButton.Content=filters.Length==0?"Filtros  ▾":$"Filtros ({filters.Length})  ▾";
+            resetFilters.IsVisible=filters.Length>0||onlyFavorites||libraryQuery!="";
+            if(!append){groups=new StackPanel{Spacing=12};rows.Clear();}
+            if(more!=null)groups.Children.Remove(more);
+            listings.Content=groups;
+            var start=append?libraryLimit:0;
             if(reset)limit=batch;
-            var groups=Column(10);listings.Content=groups;
+            libraryLimit=limit;
             var filtered=entries.Where(e=>(selected==""||e.Collection==selected) && (types.SelectedIndex==0||e.Type==types.SelectedItem as string) && (favorites.IsChecked!=true||e.Favorite)
-                && (labels.SelectedIndex<1||Organization.Tags(e.Labels).Contains((string)labels.SelectedItem!,StringComparer.OrdinalIgnoreCase))
-                && (e.Title+" "+e.Author+" "+e.Labels).Contains(search.Text??"",StringComparison.CurrentCultureIgnoreCase));
+                && (labels.SelectedIndex<1||tagsById[e.Id].Contains((string)labels.SelectedItem!,StringComparer.OrdinalIgnoreCase))
+                && searchIndex[e.Id].Contains(search.Text??"",StringComparison.CurrentCultureIgnoreCase));
             var matches=(order.SelectedIndex switch {
                 1=>filtered.OrderBy(e=>e.Title,StringComparer.CurrentCultureIgnoreCase),
                 2=>filtered.OrderBy(e=>e.Author,StringComparer.CurrentCultureIgnoreCase).ThenBy(e=>e.Title),
                 3=>filtered.OrderByDescending(e=>e.ChapterCount),
                 _=>filtered
             }).ToList();
-            groupTitle.Text=(selected==""?"Tu estantería":selected)+"   ·   "+matches.Count;
-            foreach(var group in matches.Take(limit).GroupBy(e=>e.Collection)){
-            groups.Children.Add(Label(group.Key==""?"Sin colección":group.Key,18));
+            groupTitle.Text=matches.Count+(matches.Count==1?" obra":" obras")+(filters.Length==0?"":"    ·    "+string.Join("   /   ",filters));
+            foreach(var group in matches.Take(limit).Skip(start).GroupBy(e=>e.Collection)){
+            if(!rows.TryGetValue(group.Key,out var host)){
+                if(group.Key!=""||names.Length>0)groups.Children.Add(Kicker(group.Key==""?"Sin colección":group.Key));
+                if(view.SelectedIndex==2)host=Column(4);
+                else {
+                    var wrap=new WrapPanel();host=wrap;
+                    if(view.SelectedIndex==0){
+                        wrap.ItemWidth=Bookcase.Slot*scale;wrap.ItemHeight=Bookcase.Pitch*scale;
+                        var rack=new Grid{ClipToBounds=true};
+                        rack.Children.Add(new Bookcase(rackPalette,material,scale));rack.Children.Add(wrap);
+                        groups.Children.Add(new Border{Child=rack,CornerRadius=new CornerRadius(12),ClipToBounds=true});
+                    }
+                }
+                if(view.SelectedIndex!=0)groups.Children.Add(host);
+                rows[group.Key]=host;
+            }
             if(view.SelectedIndex==2){
                 foreach(var entry in group){
                     var line=new Grid {ColumnDefinitions=new ColumnDefinitions("5,*,105,Auto"),ColumnSpacing=12};
@@ -246,63 +263,101 @@ public sealed partial class Studio
                     Grid.SetColumn(kind,2);line.Children.Add(kind);
                     var edit=QuietAction("Ficha",()=>Run(()=>Ficha(entry)));
                     Grid.SetColumn(edit,3);line.Children.Add(edit);
-                    groups.Children.Add(line);
-                    groups.Children.Add(Rule(Edge));
+                    host.Children.Add(line);
+                    host.Children.Add(Rule(Edge));
                 }
                 continue;
             }
-            var books=new WrapPanel();
-            if(view.SelectedIndex==0){
-                books.ItemWidth=Bookcase.Slot;books.ItemHeight=Bookcase.Pitch;
-                var rack=new Grid{ClipToBounds=true};rack.Children.Add(new Bookcase(rackPalette));rack.Children.Add(books);groups.Children.Add(rack);
-            }else groups.Children.Add(books);
-
+            var books=host;
             foreach(var entry in group){
                 if(view.SelectedIndex==0){
                     var book=Miniature(entry,()=>Run(()=>{var item=shelf.Open(entry.Id);Open(item.Work,item.Revision);}));
-                    var slot=Column(0);var miniature=new Viewbox{Child=book,Height=163,Width=Bookcase.Slot,Stretch=Stretch.Uniform};
+                    var slot=Column(0);var miniature=new Viewbox{Child=book,Height=163*scale,Width=Bookcase.Slot*scale,Stretch=Stretch.Uniform};
                     slot.Children.Add(miniature);
                     var caption=Label((entry.Favorite?"★ ":"")+entry.Title,11);caption.TextWrapping=TextWrapping.NoWrap;caption.TextTrimming=TextTrimming.CharacterEllipsis;
                     var tag=Action(entry.Title,()=>Run(()=>Ficha(entry)));
-                    tag.Content=caption;tag.HorizontalAlignment=HorizontalAlignment.Center;tag.MaxWidth=Bookcase.Slot-8;tag.Padding=new Thickness(5,1);tag.MinHeight=18;
-                    tag.Background=Brush.Parse("#E6D8BC");tag.Foreground=Brush.Parse("#352A24");slot.Children.Add(tag);
+                    tag.Content=caption;tag.HorizontalAlignment=HorizontalAlignment.Center;tag.MaxWidth=Bookcase.Slot*scale-8;tag.Padding=new Thickness(5,1);tag.MinHeight=18;
+                    tag.Background=Brush.Parse("#9912111C");tag.Foreground=Brushes.White;slot.Children.Add(tag);
                     if(book is BookCover volume)volume.ContextMenu=new ContextMenu{ItemsSource=new[]{MenuAction("Ver portada",()=>volume.ShowJacket(false)),MenuAction("Ver contraportada",()=>volume.ShowJacket(true)),MenuAction("Leer sinopsis completa",()=>InspectBook(entry))}};
                     else if(book is TurningSheet sheet)sheet.ContextMenu=new ContextMenu{ItemsSource=new[]{MenuAction("Ver anverso",()=>sheet.ShowFace(false)),MenuAction("Ver reverso",()=>sheet.ShowFace(true)),MenuAction("Leer sinopsis completa",()=>InspectBook(entry))}};
                     var menu=book.ContextMenu??new ContextMenu();
-                    var commands=new List<MenuItem>{MenuAction(entry.Favorite?"Quitar de favoritas":"Marcar como favorita",()=>Run(()=>{
-                        var item=shelf.Open(entry.Id);item.Work.Favorite=!entry.Favorite;shelf.Save(item.Work,item.Revision);Library();
-                    })),MenuAction("Ficha de la obra",()=>Run(()=>Ficha(entry))),MenuAction("Cambiar colección…",async()=>await Guard(()=>Organize(entry)))};
+                    var favorite=entry.Favorite;
+                    var star=QuietAction(favorite?"★":"☆",()=>{});
+                    star.Padding=new Thickness(2,0);star.MinHeight=18;star.Foreground=Brush.Parse("#FFE7A7");
+                    star.Background=Brush.Parse("#BB14131C");star.Width=22;star.Height=21;
+                    star.HorizontalContentAlignment=HorizontalAlignment.Center;
+                    star.VerticalAlignment=VerticalAlignment.Top;star.HorizontalAlignment=HorizontalAlignment.Right;
+                    star.Margin=new Thickness(0,6,4,0);
+                    var hover=new Grid();hover.Children.Add(slot);hover.Children.Add(star);
+                    ToolTip.SetTip(star,"Cambiar favorita");
+                    star.IsVisible=favorite;
+                    hover.PointerEntered+=(_,_)=>star.IsVisible=true;
+                    hover.PointerExited+=(_,_)=>star.IsVisible=favorite||star.IsFocused;
+                    var favoriteMenu=new MenuItem{Header=favorite?"Quitar de favoritas":"Marcar como favorita"};
+                    void ToggleFavorite()=>Run(()=>{
+                        var item=shelf.Open(entry.Id);item.Work.Favorite=!favorite;
+                        var revision=shelf.Save(item.Work,item.Revision);
+                        favorite=item.Work.Favorite;
+                        entries[entries.FindIndex(x=>x.Id==entry.Id)]=entry with{Favorite=favorite,Revision=revision};
+                        star.Content=favorite?"★":"☆";
+                        caption.Text=(favorite?"★ ":"")+entry.Title;
+                        favoriteMenu.Header=favorite?"Quitar de favoritas":"Marcar como favorita";
+                        if(onlyFavorites)Filter(false);
+                    });
+                    star.Click+=(_,_)=>ToggleFavorite();favoriteMenu.Click+=(_,_)=>ToggleFavorite();
+                    var commands=new List<MenuItem>{favoriteMenu,
+                        MenuAction("Ficha de la obra",()=>Run(()=>Ficha(entry))),MenuAction("Cambiar colección…",async()=>await Guard(()=>Organize(entry)))};
                     if(menu.ItemsSource is IEnumerable<MenuItem> previous)commands.AddRange(previous);
                     menu.ItemsSource=commands;book.ContextMenu=menu;
-                    caption.Foreground=Brush.Parse("#352A24");ToolTip.SetTip(tag,"Abrir ficha de la obra");
-                    books.Children.Add(slot);
+                    caption.Foreground=Brushes.White;ToolTip.SetTip(tag,entry.Title+"  ·  Abrir ficha");
+                    if(scale>1)tag.Margin=new Thickness(0,2,0,0);
+                    var lift=new TranslateTransform();
+                    miniature.RenderTransform=lift;
+                    hover.PointerEntered+=(_,_)=>lift.Y=-4;
+                    hover.PointerExited+=(_,_)=>lift.Y=0;
+                    books.Children.Add(hover);
                 }else{var record=Column(4);record.Width=215;record.Children.Add(Label(entry.Type));record.Children.Add(Display((entry.Favorite?"★ ":"")+entry.Title,20));if(entry.Author!="")record.Children.Add(Label(entry.Author));var open=Action("",()=>Run(()=>{var item=shelf.Open(entry.Id);Open(item.Work,item.Revision);}));open.Content=record;open.Margin=new Thickness(0,0,8,8);open.Content=record;open.Margin=new Thickness(0,0,8,4);var item=Column(2);item.Children.Add(open);item.Children.Add(QuietAction("Ficha de la obra",()=>Run(()=>Ficha(entry))));books.Children.Add(item);}
             }
             }
-            if(matches.Count>limit)groups.Children.Add(Action($"Mostrar {Math.Min(batch,matches.Count-limit)} más   ·   {limit} de {matches.Count}",()=>{limit+=batch;Filter(false);}));
-            if(groups.Children.Count==0)listings.Content=Label(entries.Count==0?"Aquí aparecerá tu primera obra.":"Ninguna obra coincide con la búsqueda.");
+            if(matches.Count>limit){
+                more=Action($"Mostrar {Math.Min(batch,matches.Count-limit)} más   ·   {limit} de {matches.Count}",()=>{limit+=batch;Filter(false,true);});
+                groups.Children.Add(more);
+            }
+            if(groups.Children.Count==0){
+                var empty=Column(12);empty.Margin=new Thickness(18,32);
+                empty.Children.Add(Display(entries.Count==0?"Tu primera obra":"Sin coincidencias",30));
+                empty.Children.Add(Label(entries.Count==0?"Elige un formato para comenzar o importa un documento que ya tengas.":"Prueba con otra búsqueda o limpia los filtros."));
+                if(entries.Count==0){
+                    var startButtons=Row();
+                    startButtons.Children.Add(Action("Crear obra",()=>creator.ShowAt(add)));
+                    startButtons.Children.Add(QuietAction("Importar documento…",async()=>await Guard(ImportTransfer)));
+                    empty.Children.Add(startButtons);
+                }
+                listings.Content=Card(empty);
+            }
         }
-        var collections=new ComboBox{ItemsSource=new[]{"Todas las colecciones"}.Concat(names).ToArray(),SelectedIndex=0,MaxWidth=200};
-        collections.SelectionChanged+=(_,_)=>{selected=collections.SelectedIndex<1?"":(string)collections.SelectedItem!;Filter();};browse.Children.Insert(0,collections);
+        collections=new ComboBox{ItemsSource=new[]{"Todas las colecciones"}.Concat(names).ToArray(),SelectedIndex=0,MaxWidth=200};
+        void Restore(ComboBox box,string value){
+            if(value!=""&&box.Items.Contains(value))box.SelectedItem=value;
+            box.MaxWidth=245;box.HorizontalAlignment=HorizontalAlignment.Stretch;
+        }
+        Restore(collections,libraryCollection);Restore(labels,libraryTag);Restore(types,libraryType);
+        selected=collections.SelectedIndex>0?(string)collections.SelectedItem!:"";
+        collections.SelectionChanged+=(_,_)=>{selected=collections.SelectedIndex<1?"":(string)collections.SelectedItem!;Filter();};browse.Children.Insert(1,collections);
         labels.SelectionChanged+=(_,_)=>Filter();favorites.IsCheckedChanged+=(_,_)=>Filter();
         types.SelectionChanged+=(_,_)=>Filter();view.SelectionChanged+=(_,_)=>Run(()=>{File.WriteAllText(Config("vista"),view.SelectedItem!.ToString());Filter();});order.SelectionChanged+=(_,_)=>Filter();
         var debounce=new Avalonia.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(170)};
         debounce.Tick+=(_,_)=>{debounce.Stop();Filter();};
         search.TextChanged+=(_,_)=>{debounce.Stop();debounce.Start();};
         search.DetachedFromVisualTree+=(_,_)=>debounce.Stop();
-        Filter();
-                layout.Children.Add(new ScrollViewer{Content=content});
-        var surface=new Grid();
-        if(File.Exists(Config("fondo"))){
-            try{
-                var path=File.ReadAllText(Config("fondo"));using var file=File.OpenRead(Path.Combine(shelf.Media,Path.GetFileName(path)));
-                var image=Avalonia.Media.Imaging.Bitmap.DecodeToWidth(file,quality=="Ahorro"?960:quality=="Calidad"?2560:1920);
-                var background=new Image{Source=image,Stretch=Stretch.Uniform,Opacity=.23,Effect=quality=="Ahorro"?null:new BlurEffect{Radius=6},IsHitTestVisible=false};
-                background.DetachedFromVisualTree+=(_,_)=>image.Dispose();surface.Children.Add(background);
-            }catch(IOException){}
-        }
-        surface.Background=Background;surface.Children.Add(layout);page.Content=surface;
+        resetFilters.Click+=(_,_)=>{
+            loading=true;types.SelectedIndex=labels.SelectedIndex=collections.SelectedIndex=0;
+            favorites.IsChecked=false;search.Text="";loading=false;Filter();
+        };
+        loading=false;Filter(false);
+        scroll.Content=content;
+        scroll.ScrollChanged+=(_,_)=>{if(page.Content==scroll)libraryOffset=scroll.Offset;};
+        page.Content=scroll;
+        scroll.Loaded+=(_,_)=>scroll.Offset=oldOffset;
     }
 }
-
-

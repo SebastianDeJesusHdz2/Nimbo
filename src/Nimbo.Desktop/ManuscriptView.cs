@@ -31,7 +31,7 @@ public sealed partial class Studio
     void Editor()
     {
         Navigate("Manuscrito");
-        var work=current!;masthead.IsVisible=!work.FocusWriting;var root=new DockPanel();var top=new WrapPanel{Margin=new Thickness(0,2,0,5)};
+        var work=current!;masthead.IsVisible=!work.FocusWriting||work.UseTexSource;var root=new DockPanel();var top=new WrapPanel{Margin=new Thickness(0,2,0,5)};
         var header=new DockPanel{Margin=new Thickness(0,0,0,12)};
         var menu=new MenuFlyout();
         menu.Items.Add(MenuAction("Centro de publicación",()=>Run(Publication)));
@@ -41,7 +41,7 @@ public sealed partial class Studio
         menu.Items.Add(MenuAction("Proyecto LaTeX…",async()=>await Export(false)));
         if(work.IsNovel)menu.Items.Add(MenuAction("Edición completa y fichas…",async()=>await Guard(CompleteEdition)));
         menu.Items.Add(MenuAction("Guardar copia",()=>Run(()=>{var clone=session.SaveCopy();Open(clone,session.Revision);})));
-        var publish=new Button{Content="Publicar  ▾",Flyout=menu};Emphasize(publish);
+        var publish=new Button{Content="Exportar y copiar  ▾",Flyout=menu,CornerRadius=new CornerRadius(9),Background=Sheet};
         DockPanel.SetDock(publish,Dock.Right);header.Children.Add(publish);header.Children.Add(top);
         DockPanel.SetDock(header,Dock.Top);root.Children.Add(header);
         if(work.UseTexSource){
@@ -134,14 +134,15 @@ public sealed partial class Studio
             var down=MenuAction("Bajar en el índice",()=>Move(1));down.IsEnabled=pos<siblings.Count-1;structure.Items.Add(down);
         }
         left.Children.Add(new Button{Content="Organizar índice  ▾",Flyout=structure,HorizontalAlignment=HorizontalAlignment.Stretch});
-        var side=new Border{Background=PanelColor,Child=new ScrollViewer{Content=left},Padding=new Thickness(12,12,16,12),BorderBrush=Edge,BorderThickness=new Thickness(0,0,1,0)};
+        var side=new Border{CornerRadius=new CornerRadius(12),Background=glass,Child=new ScrollViewer{Content=left},Padding=new Thickness(12,12,16,12),BorderBrush=Edge,BorderThickness=new Thickness(0,0,1,0)};
         DockPanel.SetDock(side,Dock.Left);root.Children.Add(side);
-        bool narrowIndex=false;
-        var indexToggle=QuietAction("Índice",()=>{narrowIndex=!side.IsVisible;side.IsVisible=narrowIndex;});
+        bool? showIndex=null;
+        var indexToggle=QuietAction("Índice",()=>{showIndex=!side.IsVisible;side.IsVisible=showIndex.Value;});
+        indexToggle.IsVisible=!work.FocusWriting;
         top.Children.Add(indexToggle);
         top.Children.Add(QuietAction(work.FocusWriting?"Salir de concentración":"Concentración",()=>{work.FocusWriting=!work.FocusWriting;Changed();Editor();}));
         top.Children.Add(QuietAction("Guardar",()=>TrySave()));
-        root.SizeChanged+=(_,e)=>{bool small=e.NewSize.Width<900;indexToggle.IsVisible=small&&!work.FocusWriting;side.IsVisible=!work.FocusWriting&&(!small||narrowIndex);};
+        root.SizeChanged+=(_,e)=>side.IsVisible=!work.FocusWriting&&(showIndex??e.NewSize.Width>=900);
         side.IsVisible=!work.FocusWriting;
         var body = Column();body.MaxWidth=ReadPref("ancho","Medio") switch {"Amplio"=>1120,"Estrecho"=>680,_=>860};body.HorizontalAlignment=HorizontalAlignment.Stretch;
         if (chapter is { } c)

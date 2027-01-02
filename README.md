@@ -1,21 +1,36 @@
-# Nimbo 1.0.1 · Primera edición
+# Nimbo 1.1.0 · Cristal
 
 Nimbo es un estudio de escritura de escritorio para Windows y Linux. Organiza novelas, revistas, presentaciones y otros documentos en una biblioteca local. Escribe por secciones, ilustra tus páginas y prepara tu edición para imprimir.
 
-![Biblioteca de Nimbo con novelas, documentos y revistas en la estantería](docs/capturas/biblioteca.jpg)
+![Biblioteca de Nimbo con novelas, documentos y revistas en la estantería](docs/capturas/biblioteca.png)
 
-[Manual de uso y recuperación](docs/MANUAL.md) · [Descargar Linux x64](https://github.com/SebastianDeJesusHdz2/Nimbo/releases/download/v1.0.1/Nimbo.AppImage) · [Descargar Windows x64](https://github.com/SebastianDeJesusHdz2/Nimbo/releases/download/v1.0.1/Nimbo-win-Setup.exe)
+[Manual de uso y recuperación](docs/MANUAL.md) · [Descargar Linux x64](https://github.com/SebastianDeJesusHdz2/Nimbo/releases/download/v1.1.0/Nimbo.AppImage) · [Descargar Windows x64](https://github.com/SebastianDeJesusHdz2/Nimbo/releases/download/v1.1.0/Nimbo-win-Setup.exe)
 
-## Navegación en la 1.0.1
+## Nimbo 1.1.0 · Cristal
 
-- **Inicio** permite retomar la obra abierta y encontrar favoritas y recientes. **Biblioteca** contiene la estantería y **Recursos** reúne imágenes y fragmentos.
-- **Ficha** contiene datos, créditos y derechos. **Diseño** agrupa las cubiertas, el color y la apariencia. **Organizar** contiene etiquetas, colección, favoritas y enlaces. **Estadísticas** reúne las metas y el balance de escritura.
-- El menú lateral agrupa los accesos por tarea y se puede plegar. Las revistas tienen acceso directo a la mesa de diseño y las novelas al glosario.
+Nimbo abre directamente la **Biblioteca**. Pulsa **Continuar** para retomar la última obra, elige **Nueva obra** o abre **Archivos** para importar y respaldar. Los filtros, el orden y la posición se mantienen al regresar durante la sesión. Pulsa una portada para escribir, su título para consultar la ficha o la estrella para cambiar tus favoritas.
+
+### Un espacio para cada tarea
+
+- **Biblioteca** y **Recursos** permanecen arriba. Dentro de cada obra hay una barra compacta. Pulsa **»** para ver los nombres de los apartados. **Manuscrito**, **Lectura**, **Ficha**, **Diseño**, **Organizar**, **Universo**, **Estadísticas**, **Historial** y **Publicar** conservan sus propias páginas. El **Glosario** aparece en novelas y la **Mesa de revista** en revistas.
+- **Recursos** reúne imágenes y fragmentos. Selecciona una miniatura para editar nombre, etiquetas y favorita o consultar dónde se utiliza. Al insertar desde el editor, elige la imagen directamente.
+- En el editor, **Índice** oculta o muestra los capítulos. **Esc** permite salir del modo de concentración.
+
+### Fondos y estantería
+
+En **Preferencias → Fondos → Elegir carpeta** selecciona tus imágenes. Pulsa las flechas cruzadas de la barra superior o **Ctrl + Mayús + B** para cambiar al azar sin abandonar la página actual. Nimbo recuerda el fondo y evita repetir los archivos ya mostrados hasta recorrer la carpeta. Admite PNG, JPEG, WebP y BMP de hasta 40 MB. Los originales permanecen en su ubicación y no se agregan a Recursos.
+
+Elige un perfil o ajusta intensidad, velo, opacidad de las barras y desenfoque. Puedes atenuar la imagen al escribir o cambiarla al arrancar. En **Preferencias → Apariencia y escritura** elige el tamaño de las obras y el acabado de las baldas, incluido cristal, grafito o flotante.
+
+### Rendimiento
+
+Se reutilizan los datos de las obras sin cambios entre consultas. Las portadas y miniaturas se cargan en segundo plano. Al ampliar la estantería se añaden los siguientes resultados y se mantienen los ya visibles. Las pruebas gráficas usan bibliotecas temporales.
+
 - **Publicar** reúne impresión, perfiles por obra, LaTeX y visor PDF integrado con zoom, doble página y exportación PNG.
 - **Archivos** importa proyectos .nimbo, DOCX, ODT, HTML, Markdown y TXT. El centro de publicación también exporta EPUB. Los formatos de texto tienen alcance básico. Usa .nimbo para conservar el proyecto editable.
 - **Historial** permite recuperar secciones. Las copias diarias de la base y el respaldo completo en ZIP añaden opciones de recuperación.
 
-![Centro de publicación](docs/capturas/publicacion-1.jpg)
+![Centro de publicación](docs/capturas/publicacion-1.png)
 
 ## Descargar e instalar
 
@@ -40,7 +55,7 @@ Nimbo necesita las bibliotecas del escritorio, incluidas las de X11 o XWayland, 
 
 ## El editor
 
-![Manuscrito de una novela con texto e ilustraciones](docs/capturas/manuscrito.jpg)
+![Manuscrito de una novela con texto e ilustraciones](docs/capturas/manuscrito.png)
 
 En **Revista → Manuscrito → Hoja → Mesa de revista** puedes probar doce diseños. Elige de una a cuatro columnas, ajusta la separación y la línea divisoria, añade antetítulo y firma o cambia la tipografía del titular. Inserta una imagen en el manuscrito y activa la foto a todo lo ancho para regular su altura máxima. Puedes copiar la composición de otra sección sin cambiar el texto ni los créditos. **Aplicar** confirma el diseño y **Cancelar** descarta el ensayo.
 
@@ -48,9 +63,9 @@ En **Revista → Manuscrito → Hoja → Mesa de revista** puedes probar doce di
 
 **Ctrl + K** abre la búsqueda de comandos, obras o secciones según la pantalla. Escribe **/** al empezar una línea del manuscrito o pulsa **/ Bloques** para elegir una herramienta. Usa las flechas y pulsa Intro. Esc cancela la búsqueda. Para escribir una barra al inicio elige «Barra literal». La opción **Tabla** crea una tabla editable como texto a partir de celdas.
 
-En la biblioteca puedes elegir Portadas, Catálogo o Lista. **Preferencias** permite ajustar la madera de los estantes y usar los perfiles Ahorro, Equilibrado o Calidad. Estos perfiles cambian el número inicial de obras visibles y la resolución del fondo de la biblioteca. Ahorro también omite el desenfoque. El interlineado y el espaciado de escritura se aplican al editor. Revisa la vista previa de impresión para comprobar el PDF.
+En la biblioteca puedes elegir Portadas, Catálogo o Lista. **Preferencias** permite ajustar el material de los estantes y usar los perfiles Ahorro, Equilibrado o Calidad. Estos perfiles cambian el número inicial de obras visibles y la resolución del fondo de la aplicación. Ahorro también omite el desenfoque. El interlineado y el espaciado de escritura se aplican al editor. Revisa la vista previa de impresión para comprobar el PDF.
 
-![Editor de revistas con selector visual de diseños y vista previa](docs/capturas/revista.jpg)
+![Editor de revistas con selector visual de diseños y vista previa](docs/capturas/revista.png)
 
 ### Universo, historial y publicación
 
@@ -68,7 +83,7 @@ Abre **Manuscrito → Portada y contraportada · posición e imágenes**. Ajusta
 
 ## Primera sesión
 
-Elige un formato en la biblioteca, escribe un título y pulsa **Crear obra**. A la izquierda se selecciona la sección o el capítulo. Nimbo guarda después de una pausa al escribir. **Ctrl+S** guarda inmediatamente. Desde **Ficha** puedes editar título, autor y descripción. Desde **Glosario** puedes crear fichas, asignar una ficha base y añadir campos heredables.
+Abre **Biblioteca → Nueva obra**, elige un formato, escribe un título y pulsa **Crear obra**. A la izquierda se selecciona la sección o el capítulo. Nimbo guarda después de una pausa al escribir. **Ctrl+S** guarda inmediatamente. Desde **Ficha** puedes editar título, autor y descripción. Desde **Glosario** puedes crear fichas, asignar una ficha base y añadir campos heredables.
 
 **LaTeX** entrega un ZIP con el archivo fuente y las ilustraciones. **PDF** utiliza el TeX Live incluido. La selección trae XeLaTeX, pdfLaTeX y LuaLaTeX, fuentes y paquetes de edición, matemáticas, bibliografía, tablas, presentaciones y gráficos. Las plantillas de Nimbo funcionan con esa selección. Si un proyecto LaTeX propio necesita un paquete adicional, puedes adjuntarlo al proyecto o elegir otra instalación en **Preferencias → Publicación**.
 
@@ -120,6 +135,7 @@ Resumen de las versiones etiquetadas y de las alfas documentadas en [el plan](do
 
 | Versión | Cambios principales |
 | --- | --- |
+| [1.1.0](https://github.com/SebastianDeJesusHdz2/Nimbo/releases/tag/v1.1.0) | Cristal · Biblioteca al iniciar, navegación contextual, fondos por carpeta, controles de transparencia, estantería adaptable, galería de recursos y optimizaciones de carga. |
 | 1.0.1 | Menú lateral agrupado, Inicio, Recursos, Diseño y Estadísticas independientes, mesa de revista contextual y publicación en seis pestañas. |
 | 1.0.0 | Primera edición · Ficha renovada, publicación con visor PDF integrado, nuevos formatos, proyectos portátiles, recuperación por sección y copias diarias. |
 | 0.9.0 | [Universo](docs/CONTINUIDAD.txt) · Lienzo compartido, árboles genealógicos, cronologías, mapas de relaciones, historial de versiones, comandos ampliados y centro de publicación. |

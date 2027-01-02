@@ -1,13 +1,15 @@
-# Nimbo 1.0 · Guía de trabajo
+# Nimbo 1.1 · Guía de trabajo
 
 ## Empezar y personalizar
 
-1. En **Inicio** retoma tu última obra o consulta las favoritas. En **Biblioteca**, elige uno de los once formatos, escribe un título y revisa la plantilla. Si ya tienes un documento, entra en **Archivos → Importar obra o documento**. La importación crea una obra independiente.
+1. En **Biblioteca** retoma tu última obra con **Continuar** o consulta las favoritas. En **Nueva obra**, elige uno de los once formatos, escribe un título y revisa la plantilla. Si ya tienes un documento, entra en **Archivos → Importar obra o documento**. La importación crea una obra independiente.
 2. Abre **Ficha**. En **Datos editoriales** escribe el título, autor y sinopsis. En **Organizar** configura colección, etiquetas, favoritas y enlaces. Consulta tus metas en **Estadísticas**. En **Créditos y derechos** añade seudónimo, colaboradores, editorial, edición, ISBN, idioma, licencia, biografía y campos propios. Los datos que figuren aquí pueden publicarse en la página de créditos de novelas y revistas. Revisa los campos privados antes de activarla.
 3. Abre **Diseño**. Para cambiar el color de la cubierta usa los círculos, un código hexadecimal o **Obtener paleta de la portada** con una imagen cargada. En novela y revista prueba familia tipográfica, tamaño, tinta y opacidad. En novela, alterna entre las dos caras para elegir la posición de la sinopsis y el fondo independiente. La miniatura de estantería y la prueba de impresión representan vistas diferentes.
-4. Usa los encabezados del menú para plegar grupos de accesos. Para ajustar la interfaz, ve a **Preferencias → Apariencia y escritura**. Puedes combinar la paleta con tu color de acento. La flecha bajo la N repliega el menú lateral. Pasa el cursor sobre los iconos para ver sus nombres.
+4. Al abrir una obra usa **»** para ver los nombres de los accesos y **Contraer** para dejar solo los iconos. Cada apartado conserva su página. En **Manuscrito** puedes plegar el índice independientemente o salir de concentración con **Esc**.
+5. En **Preferencias → Apariencia y escritura** ajusta paleta, acento, material, tamaño de los libros y calidad. En **Fondos** elige una imagen fija o una carpeta local. Las flechas cruzadas o **Ctrl + Mayús + B** seleccionan otra imagen al azar. Si la carpeta ya no está disponible, vuelve a seleccionarla. El modo Ahorro omite el desenfoque. **Quitar fondo** conserva tus archivos.
+6. Usa **Recursos** para importar ilustraciones. Pulsa la miniatura para editar su descripción y consultar sus usos. Guarda los cambios antes de cerrar. Los fondos externos son independientes de las ilustraciones de la obra.
 
-![Diseño de una novela](capturas/ficha-1.jpg)
+![Diseño de una novela](capturas/ficha-1.png)
 
 ## Escribir y organizar
 
@@ -29,7 +31,7 @@ En **Composición** configura los encabezados, el índice y la numeración de lo
 
 En **Revisión** comprueba avisos y en **Exportar** elige el formato de salida. La pestaña **LaTeX** permite adjuntar fuentes y recursos. La vista previa compone el PDF localmente. Navega por número, ajusta el zoom o activa Doble página. Guarda el PDF ya generado o exporta las páginas numeradas en una carpeta independiente, a 3000 píxeles por el lado mayor. La vista de Lectura es una aproximación para escribir. Revisa el PDF antes de imprimir.
 
-![Centro de publicación](capturas/publicacion-1.jpg)
+![Centro de publicación](capturas/publicacion-1.png)
 
 | Formato | Alcance |
 | --- | --- |

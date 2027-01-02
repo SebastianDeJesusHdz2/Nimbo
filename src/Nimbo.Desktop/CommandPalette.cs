@@ -23,8 +23,9 @@ public sealed partial class Studio
         var items = editingCommands.Where(c=>insertOnly || c.Category!="Planificar").ToList();
         if (!insertOnly)
         {
-            items.Add(new("Inicio","Ir a",Home));
             items.Add(new("Biblioteca","Ir a",Library));
+            items.Add(new("Fondos y transparencia","Apariencia",()=>PreferencesAt(1)));
+            items.Add(new("Cambiar fondo","Apariencia",async()=>await Guard(()=>LoadBackground(shuffle:true))));
             items.Add(new("Fragmentos de la biblioteca","Recursos",async()=>await Guard(()=>TextResources())));
             items.Add(new("Biblioteca de recursos","Ir a",async()=>await Guard(()=>ShowResources())));
             items.Add(new("Preferencias","Ir a",Preferences));

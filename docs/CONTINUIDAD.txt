@@ -1,5 +1,5 @@
 NIMBO · CONTINUIDAD DEL PROYECTO
-Base de partida · v1.0.1 Primera edición
+Base de partida · v1.1.0 Cristal
 
 Nimbo es un estudio editorial de escritorio local para Windows y Linux. Mantener la escritura, la maquetación y la exportación PDF disponibles sin conexión. Priorizar la legibilidad, el rendimiento en obras grandes y la compatibilidad con bibliotecas anteriores. El historial publicado está en el README. Consultar docs/MANUAL.md para los flujos y las limitaciones de la versión estable.
 
@@ -32,3 +32,7 @@ Desarrollo y entrega de cada versión
 • Ejecutar dotnet build -c Release, tests/Nimbo.Checks con --pdf y Nimbo.Desktop con --verify-ui y --verify-editors. Revisar .github/workflows/build.yml. Subir main y la etiqueta vX.Y.Z al repositorio SebastianDeJesusHdz2/Nimbo. Esperar las pruebas de ambos sistemas y comprobar el borrador de GitHub Releases.
 • Entregar siempre Nimbo-win-Setup.exe y Nimbo.AppImage x64 con .NET y TeX Live integrados. El instalador de menú de Linux es opcional. La aplicación debe abrir y exportar sin instalar SDK, TeX ni herramientas externas. Verificar los hashes y --verify-pdf-integrado con perfil aislado. Publicar los paquetes y metadatos de actualización juntos.
 • En la laptop de Sebastián reemplazar /home/sebas/Documentos/apps propias/Nimbo.AppImage por el ejecutable nuevo ya probado. Mantener permisos de ejecución y probar desde la ruta definitiva. No modificar Bazzite.
+
+Estado de la 1.1.0 · Cristal
+• Biblioteca es la página inicial. Workspace.cs gestiona la cabecera y la barra de la obra. Cada apartado permanece en su página. Backgrounds.cs administra los fondos externos, independientes de media.
+• Shelf.List conserva las proyecciones por identificador, revisión y fecha de edición en memoria. Las pruebas comprueban otra conexión y las vistas editoriales verifican filtros, fondos dañados y navegación con una biblioteca temporal.

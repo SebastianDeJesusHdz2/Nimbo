@@ -106,9 +106,48 @@ public sealed partial class Shelf : Nimbo.Application.IWorkRepository
         init.ExecuteNonQuery();
     }
     SqliteConnection Connect() { var db = new SqliteConnection(connectionString); db.Open(); return db; }
+    // Read a consistent revision map. Only project large JSON manuscripts that changed.
+    readonly object entryLock=new();
+    Dictionary<string,(long Revision,string Edited,Entry Item)> entries=new();
     public List<Entry> List()
     {
-        using var db = Connect(); using var cmd = db.CreateCommand();
+        lock(entryLock)
+        {
+            using var db=Connect();
+            using var tx=db.BeginTransaction(deferred:true);
+            using var keys=db.CreateCommand();
+            keys.Transaction=tx;
+            keys.CommandText="SELECT id,revision,edited FROM works ORDER BY edited DESC,title,id";
+            var ordered=new List<(string Id,long Revision,string Edited)>();
+            var missing=new List<string>();
+            using(var rows=keys.ExecuteReader()){
+                while(rows.Read()){
+                    var id=rows.GetString(0);
+                    long revision=rows.GetInt64(1);
+                    var edited=rows.GetString(2);
+                    ordered.Add((id,revision,edited));
+                    if(!entries.TryGetValue(id,out var known)||known.Revision!=revision||known.Edited!=edited)
+                        missing.Add(id);
+                }
+            }
+            var changed=missing.Count==0?new Dictionary<string,Entry>():ReadEntries(db,tx,missing);
+            var snapshot=new Dictionary<string,(long,string,Entry)>(ordered.Count);
+            var result=new List<Entry>(ordered.Count);
+            foreach(var key in ordered){
+                var item=changed.TryGetValue(key.Id,out var fresh)?fresh:entries[key.Id].Item;
+                snapshot.Add(key.Id,(key.Revision,key.Edited,item));
+                result.Add(item);
+            }
+            tx.Commit();
+            entries=snapshot;
+            return result;
+        }
+    }
+    static Dictionary<string,Entry> ReadEntries(SqliteConnection db,SqliteTransaction tx,List<string> ids)
+    {
+        using var cmd=db.CreateCommand();
+        cmd.Transaction=tx;
+        cmd.Parameters.AddWithValue("$ids",JsonSerializer.Serialize(ids));
         cmd.CommandText = """
             SELECT
               id,
@@ -153,7 +192,7 @@ public sealed partial class Shelf : Nimbo.Application.IWorkRepository
               coalesce(json_extract(content,'$.BackImage'),''),
               coalesce(json_extract(content,'$.BackCoverStyle'),'Cabecera'),
               coalesce(json_extract(content,'$.Favorite'),0), coalesce(json_extract(content,'$.Labels'),'')
-            FROM works ORDER BY edited DESC,title
+            FROM works WHERE id IN (SELECT value FROM json_each($ids))
             """;
         using var reader = cmd.ExecuteReader(); var items = new List<Entry>();
         while (reader.Read())
@@ -178,7 +217,7 @@ public sealed partial class Shelf : Nimbo.Application.IWorkRepository
                 reader.GetString(16),
                 reader.GetString(17),reader.GetString(18),reader.GetString(19),reader.GetBoolean(20),reader.GetString(21)));
         }
-        return items;
+        return items.ToDictionary(x=>x.Id);
     }
     public (Work Work, long Revision) Open(string id)
     {

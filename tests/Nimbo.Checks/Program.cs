@@ -49,6 +49,22 @@ try
         Check(catalog.AddImage(sampleFile)==key && catalog.Images().Single()==new MediaItem(key,"Costa","Mar"),"reutilización de recursos");
     }
     {
+        var catalog=new Shelf(Path.Combine(root,"cache"));
+        var other=new Shelf(catalog.Root);
+        var first=new Work{Title="Primera"};
+        var second=new Work{Title="Segunda"};
+        catalog.Save(first,0);catalog.Save(second,0);
+        var loaded=catalog.List();
+        var cached=loaded.Single(x=>x.Id==second.Id);
+        first.Favorite=true;first.Title="Corregida";
+        other.Save(first,1);
+        var updated=catalog.List();
+        Check(updated.Single(x=>x.Id==first.Id) is {Favorite:true,Title:"Corregida",Revision:2},"actualizar proyección de otra ventana");
+        Check(ReferenceEquals(cached,updated.Single(x=>x.Id==second.Id)),"reutilizar proyección intacta");
+        updated.Clear();
+        Check(catalog.List().Count==2,"aislar las listas de cada ventana");
+    }
+    {
         var storage = new Shelf(Path.Combine(root,"universos"));
         var book90=new Work {Title="Mar",Chapters=[new(){PlainText="Ayer",Images=["costa.jpg"]}]};
         storage.Save(book90,0);

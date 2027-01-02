@@ -16,95 +16,100 @@ public sealed partial class Studio
     {
         editingCommands.Clear();NavigateSidebar(active);
     }
-    readonly HashSet<string> collapsedGroups = [];
+    readonly Border header = new(){Padding=new Thickness(18,9),BorderThickness=new Thickness(0,0,0,1)};
+    string sectionName="";
     void NavigateSidebar(string active)
     {
-        masthead.IsVisible=true;
-        var dock = new DockPanel();
-        bool compact=ReadPref("barra","Completa")=="Compacta";
-        masthead.Width=compact?54:164;
-        masthead.Padding=new Thickness(compact?4:8,10);
-        var nav=Column(2);
-        var brand=new DockPanel {Margin=new Thickness(0,0,0,8)};
-        var toggle=QuietAction(compact?"›":"‹",()=>Run(()=>{
-            File.WriteAllText(Config("barra"),compact?"Completa":"Compacta");NavigateSidebar(active);
-        }));
-        toggle.HorizontalAlignment=HorizontalAlignment.Center;
-        ToolTip.SetTip(toggle,compact?"Mostrar nombres":"Solo iconos");
-        DockPanel.SetDock(toggle,Dock.Right);brand.Children.Add(toggle);
-        if(!compact)
+        sectionName=active;
+        var writing=active=="Manuscrito" && current is {FocusWriting:true,UseTexSource:false};
+        header.IsVisible=!writing;
+        var bar=new DockPanel{LastChildFill=true};
+        var left=Row();left.Margin=default;left.Spacing=6;
+        var right=Row();right.HorizontalAlignment=HorizontalAlignment.Right;right.Margin=default;right.Spacing=5;
+        var mark=Display("Nimbo",26);
+        mark.FontStyle=FontStyle.Italic;mark.Foreground=Accent;
+        mark.Margin=new Thickness(4,0,18,0);
+        left.Children.Add(mark);
+        DockPanel.SetDock(left,Dock.Left);bar.Children.Add(left);
+        DockPanel.SetDock(right,Dock.Right);bar.Children.Add(right);if(current==null)bar.Children.Add(new Border());
+        header.Child=bar;header.Background=glass;header.BorderBrush=Edge;
+        bool compact=ReadPref("barra","Compacta")=="Compacta";
+        Button Link(string title,Action go,bool iconOnly=false)
         {
-            var mark=Display("Nimbo",25);mark.FontStyle=FontStyle.Italic;mark.Foreground=Accent;mark.Margin=new Thickness(10,0,0,0);
-            brand.Children.Add(mark);
-        }
-        DockPanel.SetDock(brand,Dock.Top);dock.Children.Add(brand);
-        Button Link(string title,Action go)
-        {
-            var face=Row();face.Margin=new Thickness(0);face.Spacing=10;
-            face.Children.Add(Glyph(title,17));
-            if(!compact)face.Children.Add(Label(title,13));
-            var button=Action(title,()=>Run(go));button.Content=face;
-            ToolTip.SetTip(button,title);button.Name="Nav"+title;
-            button.HorizontalContentAlignment=compact?HorizontalAlignment.Center:HorizontalAlignment.Left;
-            button.HorizontalAlignment=HorizontalAlignment.Stretch;
-            button.Padding=new Thickness(compact?2:9,6);
+            var button=QuietAction(title,()=>Run(go));
+            var line=Row();line.Margin=default;line.Spacing=8;
+            line.Children.Add(Glyph(title,18));
+            if(!iconOnly)line.Children.Add(Label(title,13));
+            button.Name="Nav"+title;
+            button.Content=line;button.MinHeight=36;
+            button.Padding=new Thickness(iconOnly?7:11,7);
+            button.HorizontalContentAlignment=HorizontalAlignment.Center;
             button.Foreground=active==title?Accent:Foreground;
-            button.Background=active==title?Sheet:Brushes.Transparent;
-            button.BorderThickness=new Thickness(active==title?2:0,0,0,0);
-            button.BorderBrush=Accent;button.CornerRadius=new CornerRadius(5);
+            if(active==title)button.Background=Sheet;
+            ToolTip.SetTip(button,title);
             Avalonia.Automation.AutomationProperties.SetName(button,title);
             return button;
         }
-        void Group(string name,params Button[] buttons)
-        {
-            if(compact)
-            {
-                nav.Children.Add(Rule(Edge));
-                foreach(var b in buttons)nav.Children.Add(b);
-                return;
-            }
-            if(buttons.Any(b=>b.Name=="Nav"+active))collapsedGroups.Remove(name);
-            var links=Column(1);
-            foreach(var b in buttons)links.Children.Add(b);
-            var heading=Kicker("");heading.FontSize=10;
-            void Refresh()
-            {
-                links.IsVisible=!collapsedGroups.Contains(name);
-                heading.Text=(links.IsVisible?"−   ":"+   ")+name.ToUpperInvariant();
-            }
-            var section=QuietAction(name,()=>{
-                if(!collapsedGroups.Add(name))collapsedGroups.Remove(name);
-                Refresh();
-            });
-            section.Content=heading;section.Padding=new Thickness(6,4);section.MinHeight=24;
-            section.HorizontalAlignment=HorizontalAlignment.Stretch;section.HorizontalContentAlignment=HorizontalAlignment.Left;
-            section.Margin=new Thickness(0,4,0,0);
-            Refresh();nav.Children.Add(section);nav.Children.Add(links);
+        left.Children.Add(Link("Biblioteca",Library));
+        left.Children.Add(Link("Recursos",async()=>await Guard(()=>ShowResources())));
+        if(current is {} work){
+            var label=Label(work.Title+"   /   "+active,13);
+            label.TextWrapping=TextWrapping.NoWrap;label.TextTrimming=TextTrimming.CharacterEllipsis;
+            label.VerticalAlignment=VerticalAlignment.Center;label.HorizontalAlignment=HorizontalAlignment.Center;
+            label.Margin=new Thickness(10,0);ToolTip.SetTip(label,work.Title);
+            bar.Children.Add(label);
+            right.Children.Add(Link("Publicar",Publication));
         }
-        Group("Biblioteca",Link("Inicio",Home),Link("Biblioteca",Library),
-            Link("Recursos",async()=>await Guard(()=>ShowResources())));
-        if(current is {} work)
-        {
-            Group("Documento",Link("Manuscrito",Editor),Link("Lectura",()=>ReadSection(chapter)),
-                Link("Ficha",Details),Link("Diseño",Design),Link("Organizar",Overview));
-            var tools=new List<Button>();
-            if(work.IsNovel)tools.Add(Link("Glosario",()=>Glossary(null)));
-            if(work.Type=="Revista" && chapter is {} article)
-                tools.Add(Link("Mesa de revista",async()=>await Guard(()=>DesignSpread(article))));
-            tools.Add(Link("Universo",()=>UniversePage()));
-            tools.Add(Link("Estadísticas",Statistics));
-            tools.Add(Link("Historial",Editions));
-            Group("Herramientas",tools.ToArray());
-            Group("Publicación",Link("Publicar",Publication));
+        var next=Link("Cambiar fondo",async()=>await Guard(()=>LoadBackground(shuffle:true)),true);
+        ToolTip.SetTip(next,"Cambiar fondo aleatoriamente · Ctrl + Mayús + B");
+        right.Children.Add(next);
+        var backgrounds=Link("Fondos",()=>PreferencesAt(1),true);
+        right.Children.Add(backgrounds);
+        right.Children.Add(Link("Preferencias",Preferences,true));
+
+        masthead.IsVisible=current!=null&&!writing;
+        masthead.Child=null;
+        UpdateGlass();
+        if(current==null)return;
+        masthead.Width=compact?54:184;
+        masthead.Padding=new Thickness(compact?5:9,9);
+        masthead.Background=glass;masthead.BorderBrush=Edge;masthead.BorderThickness=new Thickness(0,0,1,0);
+        var rail=Column(5);
+        var toggle=QuietAction(compact?"»":"‹   Contraer",()=>Run(()=>{
+            File.WriteAllText(Config("barra"),compact?"Completa":"Compacta");
+            NavigateSidebar(active);
+        }));
+        toggle.HorizontalAlignment=HorizontalAlignment.Center;
+        ToolTip.SetTip(toggle,compact?"Ver apartados de la obra":"Solo iconos");
+        rail.Children.Add(toggle);
+        void Group(string title){
+            if(compact)rail.Children.Add(Rule(Edge));
+            else {var caption=Kicker(title);caption.Margin=new Thickness(10,12,0,4);rail.Children.Add(caption);}
         }
-        var prefs=Link("Preferencias",Preferences);DockPanel.SetDock(prefs,Dock.Bottom);dock.Children.Add(prefs);
-        dock.Children.Add(new ScrollViewer{Content=nav});
-        masthead.Child=dock;masthead.Background=PanelColor;masthead.BorderBrush=Edge;
+        void Add(string title,Action go){
+            var link=Link(title,go,compact);
+            link.HorizontalAlignment=HorizontalAlignment.Stretch;
+            if(!compact)link.HorizontalContentAlignment=HorizontalAlignment.Left;
+            if(active==title){link.BorderBrush=Accent;link.BorderThickness=new Thickness(2,0,0,0);}
+            rail.Children.Add(link);
+        }
+        Group("Escritura");
+        Add("Manuscrito",Editor);Add("Lectura",()=>ReadSection(chapter));
+        if(current.IsNovel)Add("Glosario",()=>Glossary(null));
+        if(current.Type=="Revista" && chapter is {} article)
+            Add("Mesa de revista",async()=>await Guard(()=>DesignSpread(article)));
+        Group("Obra");
+        Add("Ficha",Details);Add("Diseño",Design);Add("Organizar",Overview);
+        Add("Universo",()=>UniversePage());
+        Group("Seguimiento");
+        Add("Estadísticas",Statistics);Add("Historial",Editions);
+        masthead.Child=new ScrollViewer{Content=rail};
     }
     static Control Glyph(string name,double size)
     {
         var path=name switch{
-            "Inicio"=>"M3 11 L12 3 L21 11 V21 H15 V14 H9 V21 H3 Z",
+            "Cambiar fondo"=>"M3 6 H7 C11 6 13 18 17 18 H22 M18 14 L22 18 L18 22 M3 18 H7 L10 14 M14 10 L17 6 H22 M18 2 L22 6 L18 10",
+            "Fondos"=>"M2 4 H22 V20 H2 Z M2 16 L8 10 L14 16 L17 13 L22 18 M15 8 A1.5 1.5 0 1 0 18 8 A1.5 1.5 0 1 0 15 8",
             "Diseño"=>"M4 16 L16 4 L20 8 L8 20 H4 Z M13 7 L17 11",
             "Mesa de revista"=>"M3 4 H21 V20 H3 Z M12 4 V20 M6 9 H9 M6 13 H9 M15 9 H18",
             "Recursos"=>"M3 4 H21 V20 H3 Z M3 17 L9 11 L14 16 L17 13 L21 17 M15 8 H17 V10 H15 Z",
@@ -196,6 +201,19 @@ public sealed partial class Studio
         return image;
     }
 
+    static readonly SemaphoreSlim CoverWorkers=new(3);
+    internal static async Task LoadCover(Control owner,string path,Action<Bitmap> apply)
+    {
+        await CoverWorkers.WaitAsync();
+        try{
+            if(TopLevel.GetTopLevel(owner)==null)return;
+            var image=await Task.Run(()=>GetCachedBitmap(path,360));
+            if(image!=null&&TopLevel.GetTopLevel(owner)!=null){apply(image);owner.InvalidateVisual();}
+        }catch(Exception ex) when(ex is not OutOfMemoryException){
+            System.Diagnostics.Debug.WriteLine(ex.Message);
+        }finally{CoverWorkers.Release();}
+    }
+
     internal static Bitmap? GetCachedBitmap(string path, int width)
     {
         try
@@ -269,7 +287,7 @@ public sealed partial class Studio
         button.FontWeight=FontWeight.SemiBold;
     }
     static Control SheetOf(Control content,double width)
-        => new Border {Child=content, MaxWidth=width,Padding=new Thickness(30,22),Background=Sheet,BorderBrush=Edge,BorderThickness=new Thickness(1), CornerRadius=new CornerRadius(3)};
+        => new Border {Child=content, MaxWidth=width,Padding=new Thickness(30,22),Background=Sheet,BorderBrush=Edge,BorderThickness=new Thickness(1), CornerRadius=new CornerRadius(15)};
     static TextBlock Kicker(string text)
         => new(){Text=text.ToUpperInvariant(),FontSize=11,LetterSpacing=1.5,Foreground=Accent,FontWeight=FontWeight.SemiBold};
 }

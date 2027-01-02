@@ -37,23 +37,38 @@ public sealed partial class Studio : Window
         shelf=new Shelf(testLibrary??UserLibrary.OpenDirectory(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)));
         session = new(shelf);
         using(var icon=Avalonia.Platform.AssetLoader.Open(new Uri("avares://Nimbo.Desktop/Art/nimbo.png")))Icon=new WindowIcon(icon);
-        Title = "Nimbo · Primera edición"; Width = 1280; Height = 850;WindowState=WindowState.Maximized; MinWidth = 760; MinHeight = 540;
+        Title = "Nimbo · Cristal"; Width = 1280; Height = 850;WindowState=WindowState.Maximized; MinWidth = 760; MinHeight = 540;
         Background = Brush.Parse("#141C23");
         var frame = new DockPanel();
-        masthead.Width=86;masthead.Padding=new Thickness(5,18);masthead.BorderThickness=new Thickness(0,0,1,0);
-        DockPanel.SetDock(masthead,Dock.Left);frame.Children.Add(masthead);page.Margin=new Thickness(20,16,20,0);
+        DockPanel.SetDock(header,Dock.Top);
+        frame.Children.Add(header);
+        DockPanel.SetDock(masthead,Dock.Left);
+        frame.Children.Add(masthead);
+        page.Margin=new Thickness(22,15,22,0);
         var footer = Row(); footer.Margin=new Thickness(22,5);status.FontSize=12;footer.Children.Add(status); footer.Children.Add(updateButton);
         footer.Children.Add(QuietAction("Ctrl + K   Comandos",async()=>await Guard(()=>ShowCommands())));
         AddHandler(InputElement.KeyDownEvent, async (_,e)=>{
+            if(e.Key==Key.B && e.KeyModifiers==(KeyModifiers.Control|KeyModifiers.Shift)){e.Handled=true;await Guard(()=>LoadBackground(shuffle:true));return;}
             if(e.Key!=Key.K || e.KeyModifiers!=KeyModifiers.Control) return;
             e.Handled=true;
             await Guard(()=>ShowCommands());
         },Avalonia.Interactivity.RoutingStrategies.Tunnel);
-        DockPanel.SetDock(footer, Dock.Bottom); frame.Children.Add(footer);
-        frame.Children.Add(page); Content = frame;
+        var footerPanel=new Border{Child=footer,Background=glass};
+        DockPanel.SetDock(footerPanel, Dock.Bottom); frame.Children.Add(footerPanel);
+        frame.Children.Add(page);
+        var layers=new Grid{ClipToBounds=true};
+        layers.Children.Add(wallpaper);
+        layers.Children.Add(shade);
+        layers.Children.Add(frame);
+        Content=layers;
+        Closed+=(_,_)=>ReleaseBackground();
         timer.Tick += (_, _) => { timer.Stop(); TrySave(); };
         Closing += (_, e) => { if (!TrySave()) e.Cancel = true; };
-        KeyDown += (_, e) => { if (e.Key == Key.S && e.KeyModifiers.HasFlag(KeyModifiers.Control)) { TrySave(); e.Handled = true; } };
+        KeyDown += (_, e) => {
+            if(e.Key==Key.Escape&&sectionName=="Manuscrito"&&current is {FocusWriting:true} focused){
+                focused.FocusWriting=false;Changed();Editor();e.Handled=true;return;
+            }
+            if (e.Key == Key.S && e.KeyModifiers.HasFlag(KeyModifiers.Control)) { TrySave(); e.Handled = true; } };
         Opened += async (_, _) =>
         {
             if(!isAutomatedVerification && !Environment.GetCommandLineArgs().Contains("--verify-ui") && ReadPref("copias","Diarias")=="Diarias")
@@ -68,14 +83,15 @@ public sealed partial class Studio : Window
             try { await updater.DownloadUpdatesAsync(update); if (TrySave()) updater.ApplyUpdatesAndRestart(update.TargetFullRelease); }
             finally { updateButton.IsEnabled = true; }
         });
-        ApplyTheme(); Home();
+        ApplyTheme(); Library();
+        Opened+=async (_,_)=>await Guard(()=>LoadBackground(initial:true));
     }
     static StackPanel Column(double spacing = 12) => new() { Spacing = spacing };
     static StackPanel Row() => new() { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 6) };
     static TextBlock Label(string text, double size = 14) => new() { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap };
     static Button Action(string text, Action action)
     {
-        var b = new Button { Content = text, CornerRadius = new CornerRadius(6), Padding = new Thickness(12, 7) };
+        var b = new Button { Content = text, CornerRadius = new CornerRadius(9), Padding = new Thickness(12, 7) };
         b.Click += (_, _) => action();
         return b;
     }
@@ -85,7 +101,7 @@ public sealed partial class Studio : Window
         status.Text = "Se evitó un error inesperado: " + ex.Message;
         try { File.AppendAllText(Path.Combine(shelf.Root, "diagnostico.log"), $"[{DateTime.Now:O}] {ex}\n"); } catch (IOException) { }
     }
-    static Border Card(Control child) => new() { Background = PanelColor, BorderBrush=Edge,BorderThickness=new Thickness(1), CornerRadius = new CornerRadius(5), Padding = new Thickness(18), Child = child };
+    static Border Card(Control child) => new() { Background = PanelColor, BorderBrush=Edge,BorderThickness=new Thickness(1), CornerRadius = new CornerRadius(13), Padding = new Thickness(18), Child = child };
     async Task Guard(Func<Task> action) { try { await action(); } catch (Exception ex) { status.Text = ex.Message; } }
     void Run(Action action)
     {
@@ -123,19 +139,18 @@ public sealed partial class Studio : Window
         var configured = File.Exists(preference) ? File.ReadAllText(preference).Trim() : null;
         return File.Exists(configured) ? configured : PortableTex.Find() ?? Environment.GetEnvironmentVariable("NIMBO_XELATEX");
     }
-    void Preferences()
+    void Preferences()=>PreferencesAt(0);
+    void PreferencesAt(int index)
     {
         Navigate("Preferencias");var body = Column(); body.Children.Add(Display("Preferencias", 36));
         var sections=new TabControl();var design=Column();var identity=Column();var publishing=Column();
         var theme = new ComboBox { ItemsSource = new[] { "Oscuro", "Claro" }, SelectedIndex = ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light ? 1 : 0 };
         theme.SelectionChanged += (_, _) => Run(() => { File.WriteAllText(Config("tema"), theme.SelectedIndex == 1 ? "Claro" : "Oscuro"); ApplyTheme();Preferences(); }); design.Children.Add(Label("Apariencia")); design.Children.Add(theme);
+        design.Children.Add(Label("Nimbo 1.1.0   ·   Cristal",13));
         WritingPreferences(design);body.MaxWidth=900;body.Margin=new Thickness(24);
         identity.Children.Add(Label("Nombre para las obras nuevas")); var author = new TextBox { Text = File.Exists(Config("autor")) ? File.ReadAllText(Config("autor")) : "", Watermark = "Nombre o seudónimo" }; identity.Children.Add(author); identity.Children.Add(Action("Guardar nombre", () => Run(() => File.WriteAllText(Config("autor"), author.Text ?? ""))));
-        design.Children.Add(Label("Fondo de la biblioteca"));
-        var backgrounds=Row();backgrounds.Children.Add(Action("Elegir imagen…",async()=>await Guard(async()=>{
-            var f=(await StorageProvider.OpenFilePickerAsync(new(){Title="Fondo PNG o JPEG"})).FirstOrDefault()?.TryGetLocalPath();
-            if(f!=null){File.WriteAllText(Config("fondo"),shelf.AddImage(f));Library();}
-        })));if(File.Exists(Config("fondo")))backgrounds.Children.Add(Action("Quitar fondo",()=>Run(()=>{File.Delete(Config("fondo"));Library();})));design.Children.Add(backgrounds);
+        var walls=Column();
+        BackgroundSettings(walls);
         Choice(publishing,"Copias de recuperación al iniciar",["Diarias","Desactivadas"],ReadPref("copias","Diarias"),v=>Run(()=>File.WriteAllText(Config("copias"),v)));
         publishing.Children.Add(Label("Motor de publicación")); var selectedEngine = Engine();
         var portableEngine = PortableTex.Find();
@@ -146,13 +161,13 @@ public sealed partial class Studio : Window
         {
             var path = (await StorageProvider.OpenFilePickerAsync(new() { Title = "Seleccionar xelatex o xelatex.exe" })).FirstOrDefault()?.TryGetLocalPath();
             if (path != null) { if (!Path.GetFileNameWithoutExtension(path).Equals("xelatex", StringComparison.OrdinalIgnoreCase)) throw new IOException("Selecciona el ejecutable xelatex."); File.WriteAllText(Config("xelatex"), path); Preferences(); }
-        }))); sections.ItemsSource=new[]{new TabItem{Header="Apariencia y escritura",Content=Card(design)},new TabItem{Header="Autor",Content=Card(identity)},new TabItem{Header="Publicación",Content=Card(publishing)}};sections.SelectedIndex=0;body.Children.Add(sections);page.Content = new ScrollViewer{Content=SheetOf(body,940)};
+        }))); sections.ItemsSource=new[]{new TabItem{Header="Apariencia y escritura",Content=Card(design)},new TabItem{Header="Fondos",Content=Card(walls)},new TabItem{Header="Autor",Content=Card(identity)},new TabItem{Header="Publicación",Content=Card(publishing)}};sections.SelectedIndex=index;body.Children.Add(sections);page.Content = new ScrollViewer{Content=SheetOf(body,940)};
     }
     EditionPalette palette=EditionPalette.For("Océano");
     void ApplyTheme()
     {
         var light = File.Exists(Config("tema")) && File.ReadAllText(Config("tema")) == "Claro";
-        var tone=ReadPref("paleta","Océano");
+        var tone=ReadPref("paleta","Obsidiana");
         RequestedThemeVariant = light ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark;
         palette=EditionPalette.For(tone);
         Background=light?EditionPalette.Mix("#FFFFFF",palette.Paper,.27):EditionPalette.Mix(palette.Ink,"#080B10",.62);
@@ -161,7 +176,7 @@ public sealed partial class Studio : Window
         Edge=EditionPalette.Mix(palette.Detail,light?"#FFFFFF":"#45464A",.62);
         Accent=light?EditionPalette.Mix(palette.Binding,"#151515",.4):EditionPalette.Mix(palette.Foil,palette.Paper,.25);
         if(Color.TryParse(ReadPref("acento",""),out var personal))Accent=new SolidColorBrush(personal);
-        if(Content is DockPanel frame)frame.Background=Background;
+        UpdateGlass();
         var tint=(Accent as ISolidColorBrush)!.Color;
         Resources["SystemAccentColor"]=tint;
         foreach(var key in new[]{"SystemAccentColorLight1","SystemAccentColorLight2","SystemAccentColorLight3","SystemAccentColorDark1","SystemAccentColorDark2","SystemAccentColorDark3"})Resources[key]=tint;
